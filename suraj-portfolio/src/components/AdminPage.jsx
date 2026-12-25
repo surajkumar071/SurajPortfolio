@@ -1025,39 +1025,90 @@ export default function AdminPage({ theme }) {
         {activeTab === "resume" && (
           <div className="space-y-4">
             <div className={cardClass}>
-              <h2 className="font-bold text-red-400">Upload New Latest Resume (PDF)</h2>
-              <p className={`text-xs ${isDark ? "text-gray-400" : "text-slate-500"}`}>
-                Phone se naya PDF select karein — ye direct <code>public/Resume.pdf</code> ko update kar dega aur{" "}
-                <code>/resume</code> page par live ho jayega.
-              </p>
-              <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-4 py-2.5 text-xs font-bold text-white">
-                <FaCloudUploadAlt size={16} /> Select PDF from Phone
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    await queueFileUpload(file, "Resume.pdf");
-                    const nowLabel = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
-                    setData((prev) => {
-                      const next = [...prev.resumes];
-                      if (next[0]) {
-                        next[0] = { ...next[0], fileName: "Resume.pdf", date: nowLabel };
-                      }
-                      return { ...prev, resumes: next };
-                    });
-                  }}
-                />
-              </label>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="font-bold text-red-400">Manage Resumes (PDF)</h2>
+                  <p className={`text-xs ${isDark ? "text-gray-400" : "text-slate-500"}`}>
+                    Phone se naya resume add karein, replace karein, ya purana delete karein.
+                  </p>
+                </div>
+                <label className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-red-600/20">
+                  <FaPlus size={12} /> Add New Resume (PDF)
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const isFirst = data.resumes.length === 0;
+                      const targetName = isFirst ? "Resume.pdf" : `uploads/Resume-${Date.now()}.pdf`;
+                      const uploaded = await queueFileUpload(file, targetName);
+                      if (!uploaded) return;
+                      const nowLabel = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
+                      const cleanTitle = file.name.replace(/\.pdf$/i, "") || "Resume";
+                      setData((prev) => ({
+                        ...prev,
+                        resumes: [
+                          ...prev.resumes,
+                          {
+                            id: Date.now(),
+                            name: isFirst ? "Latest Resume" : cleanTitle,
+                            fileName: targetName,
+                            date: nowLabel,
+                            description: "Uploaded from mobile admin",
+                          },
+                        ],
+                      }));
+                    }}
+                  />
+                </label>
+              </div>
             </div>
 
             {data.resumes.map((res, idx) => (
               <div key={res.id || idx} className={cardClass}>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-red-400">{res.name}</h3>
-                  <span className="text-xs text-gray-400">{res.fileName}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-red-400">{res.name}</h3>
+                    <span className="text-xs text-gray-400">{res.fileName}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400">
+                      <FaCloudUploadAlt size={13} /> Replace PDF
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const targetName = res.fileName || `uploads/Resume-${Date.now()}.pdf`;
+                          await queueFileUpload(file, targetName);
+                          const nowLabel = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
+                          setData((prev) => {
+                            const next = [...prev.resumes];
+                            next[idx] = { ...next[idx], fileName: targetName, date: nowLabel };
+                            return { ...prev, resumes: next };
+                          });
+                        }}
+                      />
+                    </label>
+                    {data.resumes.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            resumes: prev.resumes.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-500/40 px-2.5 py-1.5 text-xs text-red-400"
+                      >
+                        <FaTrash size={11} /> Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <InputField

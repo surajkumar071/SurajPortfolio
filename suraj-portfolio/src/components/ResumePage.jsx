@@ -116,153 +116,173 @@ export default function ResumePage({ theme }) {
         ))}
       </div>
 
-      <div className="mx-auto w-full max-w-7xl">
-        {/* Page heading */}
+      <div className="mx-auto w-full max-w-6xl">
+        {/* Modern Split Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-10 text-center"
+          transition={{ duration: 0.5 }}
+          className={`mb-6 flex flex-col gap-5 rounded-3xl border p-6 backdrop-blur-2xl sm:flex-row sm:items-center sm:justify-between sm:p-8 ${
+            isDark
+              ? "border-red-900/40 bg-zinc-950/75 shadow-[0_20px_60px_rgba(127,29,29,0.2)]"
+              : "border-red-200/70 bg-white/85 shadow-[0_20px_50px_rgba(15,23,42,0.06)]"
+          }`}
         >
-          <h1 className="bg-gradient-to-r from-red-100 via-red-300 to-red-500 bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-6xl fancy-heading">
-            My Resume
-          </h1>
-          <p
-            className={`mx-auto mt-4 max-w-2xl text-base sm:text-lg ${
-              isDark ? "text-red-100/80" : "text-slate-700"
-            }`}
-          >
-            View and download my professional resume
-          </p>
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-red-400">
+              <FaCalendar size={10} />
+              <span>{selectedResume.name}</span>
+              <span>•</span>
+              <span>{selectedResume.date}</span>
+            </div>
+            <h1 className="bg-gradient-to-r from-red-500 via-red-400 to-orange-400 bg-clip-text text-3xl font-black tracking-tight text-transparent sm:text-5xl fancy-heading">
+              My Resume
+            </h1>
+            <p className={`text-sm sm:text-base ${isDark ? "text-gray-400" : "text-slate-600"}`}>
+              {selectedResume.description || "View and download my professional resume"}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <motion.button
+              onClick={() => setFullscreenOpen(true)}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className={`inline-flex items-center justify-center gap-2 rounded-2xl border px-5 py-3 text-sm font-semibold transition ${
+                isDark
+                  ? "border-red-500/35 bg-black/60 text-red-100 hover:border-red-400"
+                  : "border-red-300 bg-white text-red-700 hover:border-red-500"
+              }`}
+            >
+              <FaExpand size={14} />
+              Fullscreen
+            </motion.button>
+
+            <motion.a
+              href={`/${selectedResume.fileName}`}
+              download
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-red-600/25 transition hover:opacity-95"
+            >
+              <FaDownload size={14} />
+              Download PDF
+            </motion.a>
+          </div>
         </motion.div>
 
-        {/* Resume Selector */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08, duration: 0.6 }}
-          className="mb-8"
-        >
-          <p className={`mb-4 text-sm font-semibold ${isDark ? "text-red-200" : "text-red-600"}`}>
-            Select Version:
-          </p>
-          <div className="flex flex-wrap gap-3">
+        {/* Version Switcher — auto-shown only when multiple resumes exist */}
+        {RESUMES_LIST.length > 1 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            <span className={`mr-1 text-xs font-semibold uppercase tracking-wider ${isDark ? "text-gray-400" : "text-slate-500"}`}>
+              Versions:
+            </span>
             {RESUMES_LIST.map((resume) => (
-              <motion.button
+              <button
                 key={resume.id}
+                type="button"
                 onClick={() => {
                   setSelectedResume(resume);
                   setPdfLoading(true);
                   setFullscreenLoading(true);
                 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.98 }}
-                className={`group rounded-2xl border px-4 py-3 transition-all duration-300 ${
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
                   selectedResume.id === resume.id
-                    ? isDark
-                      ? "border-red-500 bg-red-900/40 text-red-100 shadow-lg shadow-red-900/30"
-                      : "border-red-500 bg-red-50 text-red-700 shadow-lg shadow-red-200/30"
+                    ? "border-red-500 bg-gradient-to-r from-red-600 to-red-500 text-white shadow-md shadow-red-600/25"
                     : isDark
-                      ? "border-red-500/20 bg-black/30 text-red-200/80 hover:border-red-500/50 hover:bg-red-900/20"
-                      : "border-red-200/50 bg-white/40 text-red-600/80 hover:border-red-400 hover:bg-red-50/60"
+                      ? "border-red-900/40 bg-zinc-900/80 text-gray-300 hover:border-red-500/50"
+                      : "border-red-200 bg-white text-slate-700 hover:border-red-400"
                 }`}
               >
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-bold">{resume.name}</span>
-                  <span className="flex items-center gap-1 text-xs opacity-75">
-                    <FaCalendar size={10} />
-                    {resume.date}
-                  </span>
-                </div>
-              </motion.button>
+                <span>{resume.name}</span>
+                <span className="opacity-75">({resume.date})</span>
+              </button>
             ))}
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
 
-        {/* Action buttons */}
+        {/* Modern Docked PDF Viewer */}
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12, duration: 0.6 }}
-          className="mb-8 flex flex-col items-center justify-center gap-4 sm:flex-row"
+          transition={{ delay: 0.1, duration: 0.5 }}
+          className={`overflow-hidden rounded-3xl border backdrop-blur-2xl ${
+            isDark
+              ? "border-red-900/40 bg-zinc-950/85 shadow-[0_24px_70px_rgba(127,29,29,0.28)]"
+              : "border-red-200/80 bg-white/90 shadow-[0_24px_60px_rgba(15,23,42,0.08)]"
+          }`}
         >
-          <motion.button
-            onClick={() => setFullscreenOpen(true)}
-            whileHover={{ scale: 1.03, boxShadow: "0 0 28px rgba(220, 38, 38, 0.4)" }}
-            whileTap={{ scale: 0.98 }}
-            className={`group inline-flex min-w-[180px] items-center justify-center gap-2 rounded-2xl border px-6 py-3 font-semibold backdrop-blur-xl transition-all duration-300 ${
-              isDark
-                ? "border-red-500/35 bg-black/50 text-red-100 hover:border-red-400/70"
-                : "border-red-300/60 bg-white/70 text-red-700 hover:border-red-500"
+          {/* Docked Toolbar */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6 ${
+              isDark ? "border-red-900/30 bg-black/50" : "border-red-100 bg-slate-50/90"
             }`}
           >
-            <FaEye className="transition-transform duration-300 group-hover:scale-110" />
-            View Resume
-          </motion.button>
+            <div className="flex items-center gap-2.5 text-xs font-semibold">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+              <span className={isDark ? "text-gray-200" : "text-slate-800"}>
+                {selectedResume.fileName.split("/").pop()}
+              </span>
+              {numPages > 0 && (
+                <span className={`rounded-full px-2.5 py-0.5 text-[11px] ${isDark ? "bg-red-950/70 text-red-300" : "bg-red-50 text-red-700"}`}>
+                  {numPages} {numPages === 1 ? "Page" : "Pages"}
+                </span>
+              )}
+            </div>
 
-          <motion.a
-            href={`/${selectedResume.fileName}`}
-            download
-            whileHover={{ scale: 1.03, boxShadow: "0 0 28px rgba(239, 68, 68, 0.45)" }}
-            whileTap={{ scale: 0.98 }}
-            className="group inline-flex min-w-[180px] items-center justify-center gap-2 rounded-2xl border border-red-500/40 bg-gradient-to-r from-red-700/80 to-red-500/70 px-6 py-3 font-semibold text-white backdrop-blur-xl transition-all duration-300 hover:from-red-600 hover:to-red-500"
-          >
-            <FaDownload className="transition-transform duration-300 group-hover:-translate-y-0.5" />
-            Download Resume
-          </motion.a>
-        </motion.div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                aria-label="Zoom out"
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition hover:scale-105 ${
+                  isDark ? "border-red-900/50 bg-zinc-900 text-red-200" : "border-red-200 bg-white text-red-700"
+                }`}
+              >
+                <FaSearchMinus size={12} />
+              </button>
+              <button
+                type="button"
+                onClick={handleResetZoom}
+                title="Reset zoom"
+                className={`rounded-xl border px-3 py-1 text-xs font-bold ${
+                  isDark ? "border-red-900/50 bg-zinc-900 text-gray-200" : "border-red-200 bg-white text-slate-700"
+                }`}
+              >
+                {Math.round(zoomLevel * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                aria-label="Zoom in"
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition hover:scale-105 ${
+                  isDark ? "border-red-900/50 bg-zinc-900 text-red-200" : "border-red-200 bg-white text-red-700"
+                }`}
+              >
+                <FaSearchPlus size={12} />
+              </button>
+            </div>
+          </div>
 
-        {/* Resume viewer */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.7 }}
-          className="group relative"
-        >
-          <div className="absolute -inset-0.5 -z-10 rounded-3xl bg-gradient-to-r from-red-700/25 via-red-500/20 to-red-900/25 blur-xl transition-all duration-500 group-hover:from-red-600/35 group-hover:via-red-400/25 group-hover:to-red-800/35" />
-
+          {/* PDF Canvas Area */}
           <div
             ref={viewerRef}
-            className={`relative h-[66vh] overflow-y-auto rounded-3xl border p-2 backdrop-blur-2xl sm:h-[72vh] sm:p-3 ${
-              isDark
-                ? "border-red-500/30 bg-black/45 shadow-[0_20px_60px_rgba(127,29,29,0.35)]"
-                : "border-red-200/70 bg-white/70 shadow-[0_20px_60px_rgba(127,29,29,0.14)]"
-            }`}
+            className="relative h-[68vh] overflow-y-auto p-3 sm:h-[75vh] sm:p-6"
           >
-            <div className="card">
-            {/* PDF loading animation */}
             {pdfLoading && !pdfError && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-black/40 backdrop-blur-sm">
-                <div className="flex items-center gap-3 rounded-xl border border-red-500/30 bg-black/60 px-4 py-3 text-sm text-red-100">
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                <div className="flex items-center gap-3 rounded-xl border border-red-500/30 bg-black/70 px-4 py-3 text-sm text-red-100">
                   <span className="inline-block h-3 w-3 animate-ping rounded-full bg-red-400" />
                   Loading resume preview...
                 </div>
               </div>
             )}
 
-            {/* Inline toolbar */}
-            <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
-              <button
-                onClick={handleZoomOut}
-                aria-label="Zoom out"
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-sm hover:scale-105 ${isDark ? 'border-red-700 bg-red-900 text-red-100' : 'border-red-500/15 bg-white text-red-700'}`}
-              >
-                <FaSearchMinus />
-              </button>
-              <div className={`flex items-center justify-center rounded-full border px-3 py-1 text-sm font-semibold ${isDark ? 'border-red-700 bg-red-800 text-red-100' : 'border-red-100 bg-white text-slate-700'}`}>
-                {Math.round(zoomLevel * 100)}%
-              </div>
-              <button
-                onClick={handleZoomIn}
-                aria-label="Zoom in"
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border shadow-sm hover:scale-105 ${isDark ? 'border-red-700 bg-red-900 text-red-100' : 'border-red-500/15 bg-white text-red-700'}`}
-              >
-                <FaSearchPlus />
-              </button>
-            </div>
-
-            {/* Render PDF pages inside app instead of browser plugin */}
-            <motion.div whileHover={{ scale: 1.004 }} transition={{ duration: 0.35 }} className="w-full">
+            <div className="w-full">
               <Document
                 file={`/${selectedResume.fileName}`}
                 loading={null}
@@ -275,29 +295,28 @@ export default function ResumePage({ theme }) {
                   setPdfLoading(false);
                   setPdfError(true);
                 }}
-                className="flex flex-col items-center gap-4"
+                className="flex flex-col items-center gap-5"
               >
                 {Array.from({ length: numPages }, (_, index) => (
                   <Page
                     key={`resume-page-${index + 1}`}
                     pageNumber={index + 1}
-                    width={Math.round(pageWidth * zoomLevel)}
+                    width={Math.round(Math.min(pageWidth, 860) * zoomLevel)}
                     renderAnnotationLayer
                     renderTextLayer
-                    className="overflow-hidden rounded-2xl border border-red-500/20 bg-white shadow-xl"
+                    className="overflow-hidden rounded-2xl border border-red-500/20 bg-white shadow-2xl"
                   />
                 ))}
               </Document>
-            </motion.div>
+            </div>
 
             {pdfError && (
               <div className="flex h-full min-h-[340px] w-full items-center justify-center rounded-2xl border border-red-500/20 bg-black/30 text-center">
                 <p className="px-6 text-sm text-red-100/90">
-                  Resume preview failed to load. Use View Resume to open the PDF in a new tab.
+                  Resume preview failed to load. Use Download PDF to open it directly.
                 </p>
               </div>
             )}
-            </div>
           </div>
         </motion.div>
       </div>

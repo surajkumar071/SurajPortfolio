@@ -321,20 +321,6 @@
       "fileName": "Resume.pdf",
       "date": "May 2026",
       "description": "Current professional resume"
-    },
-    {
-      "id": 2,
-      "name": "Resume v2",
-      "fileName": "Resume-v2.pdf",
-      "date": "March 2026",
-      "description": "Previous version"
-    },
-    {
-      "id": 3,
-      "name": "Resume v1",
-      "fileName": "Resume-v1.pdf",
-      "date": "January 2026",
-      "description": "Original resume"
     }
   ]
 }
