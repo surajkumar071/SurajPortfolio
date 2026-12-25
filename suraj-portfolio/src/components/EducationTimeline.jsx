@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { FaGraduationCap, FaSchool, FaCalendarAlt } from "react-icons/fa";
+import portfolioData from "../data/portfolioData.json";
 
 // Reusable TimelineCard component
 const TimelineCard = ({ item, side, isDark }) => {
@@ -114,36 +115,7 @@ export default function EducationTimeline({ theme }) {
   const scaleY = useTransform(scrollYProgress, [0, 1], [0.02, 1]);
 
   // Education data array (rendered with map)
-  const education = [
-    {
-      period: "2011-2021",
-      title: "01- Matric",
-      institution: "Khrist Raja Senior Secondary School, Bettiah, Bihar",
-      website: "https://krschoolbth.com/",
-      description: "Reflections on schooling life: \"Curiosity lights the path in primary school\" and \"Discipline and discovery shape secondary school\".",
-    },
-    {
-      period: "2021 – 2023",
-      title: "Intermediate",
-      institution: "SNS College, Motihari, Bihar",
-      website: "https://www.snscollege.ac.in/",
-      description: "Higher secondary studies preparing for specialised university coursework.",
-    },
-    {
-      period: "2023 – 2024",
-      title: "ADCA (Advance Diploma in Computer Application) & KYP",
-      institution: "Professional Certification",
-      website: "#",
-      description: "Practical diploma covering software, office automation and applied computing.",
-    },
-    {
-      period: "2024 – Present",
-      title: "Bachelor of Computer Application",
-      institution: "Vivekananda Global University",
-      website: "https://www.vgu.ac.in/",
-      description: "Undergraduate degree in computer applications with advanced coursework.",
-    },
-  ];
+  const education = portfolioData.education;
 
   return (
     <section

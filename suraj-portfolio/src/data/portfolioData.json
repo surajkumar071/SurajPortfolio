@@ -1,0 +1,182 @@
+{
+  "heroSlides": [
+    {
+      "id": 1,
+      "title": "Hi, I'm Suraj",
+      "subtitle": "Data Science and Agentic AI Developer",
+      "img": "/profile.jpg",
+      "ctaPrimary": { "text": "View Projects", "href": "#projects" },
+      "ctaSecondary": { "text": "Contact Me", "href": "#contact" }
+    },
+    {
+      "id": 2,
+      "title": "I Build Modern AI Applications",
+      "subtitle": "Creative Developer & UI Designer",
+      "img": "/profile2.jpg",
+      "ctaPrimary": { "text": "See Work", "href": "#projects" },
+      "ctaSecondary": { "text": "Hire Me", "href": "#contact" }
+    },
+    {
+      "id": 3,
+      "title": "Transforming Ideas Into Digital Experiences",
+      "subtitle": "React • AI • Full Stack",
+      "img": "/profile3.jpg",
+      "ctaPrimary": { "text": "Explore", "href": "#projects" },
+      "ctaSecondary": { "text": "Get In Touch", "href": "#contact" }
+    }
+  ],
+  "about": {
+    "subtitle": "Passionate about creating innovative solutions through technology",
+    "paragraphs": [
+      "I'm a full-stack developer with a passion for building beautiful and functional web applications. With expertise in modern technologies and AI integration, I create solutions that not only meet technical requirements but also provide exceptional user experiences.",
+      "My journey in tech started with a curiosity to solve real-world problems. Today, I specialize in scalable architectures, responsive design, and cutting-edge AI solutions."
+    ],
+    "stats": [
+      { "label": "Projects Completed", "value": "2+" },
+      { "label": "Happy Clients", "value": "5+" },
+      { "label": "Years Experience", "value": "1+" },
+      { "label": "Technologies", "value": "10+" }
+    ]
+  },
+  "skillCategories": [
+    {
+      "category": "Frontend",
+      "skills": [
+        { "name": "React", "iconKey": "react", "color": "from-blue-600 to-blue-400" },
+        { "name": "HTML", "iconKey": "html", "color": "from-orange-600 to-orange-400" },
+        { "name": "CSS", "iconKey": "css", "color": "from-cyan-600 to-cyan-400" },
+        { "name": "Next.js", "iconKey": "nextjs", "color": "from-gray-600 to-gray-400" }
+      ]
+    },
+    {
+      "category": "Backend",
+      "skills": [
+        { "name": "Node.js", "iconKey": "nodejs", "color": "from-green-600 to-green-400" },
+        { "name": "Python", "iconKey": "python", "color": "from-yellow-600 to-yellow-400" },
+        { "name": "Java", "iconKey": "java", "color": "from-orange-600 to-orange-400" },
+        { "name": "Docker", "iconKey": "docker", "color": "from-blue-600 to-blue-400" }
+      ]
+    },
+    {
+      "category": "Databases & Tools",
+      "skills": [
+        { "name": "MySQL", "iconKey": "mysql", "color": "from-blue-600 to-blue-400" },
+        { "name": "MongoDB", "iconKey": "mongodb", "color": "from-green-600 to-green-400" },
+        { "name": "AWS", "iconKey": "aws", "color": "from-orange-600 to-orange-400" }
+      ]
+    },
+    {
+      "category": "Development Tools",
+      "skills": [
+        { "name": "Github", "iconKey": "github", "color": "from-gray-700 to-gray-900" },
+        { "name": "Git", "iconKey": "git", "color": "from-orange-600 to-orange-400" },
+        { "name": "VS Code", "iconKey": "vscode", "color": "from-blue-600 to-blue-400" },
+        { "name": "Jupyter Notebook", "iconKey": "jupyter", "color": "from-orange-600 to-orange-400" },
+        { "name": "Canva", "iconKey": "canva", "color": "from-purple-600 to-purple-400" }
+      ]
+    },
+    {
+      "category": "MS Office",
+      "skills": [
+        { "name": "Word", "iconKey": "word", "color": "from-blue-600 to-blue-400" },
+        { "name": "Excel", "iconKey": "excel", "color": "from-green-600 to-green-400" },
+        { "name": "PowerPoint", "iconKey": "powerpoint", "color": "from-red-600 to-red-400" }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "period": "2011-2021",
+      "title": "01- Matric",
+      "institution": "Khrist Raja Senior Secondary School, Bettiah, Bihar",
+      "website": "https://krschoolbth.com/",
+      "description": "Reflections on schooling life: \"Curiosity lights the path in primary school\" and \"Discipline and discovery shape secondary school\"."
+    },
+    {
+      "period": "2021 – 2023",
+      "title": "Intermediate",
+      "institution": "SNS College, Motihari, Bihar",
+      "website": "https://www.snscollege.ac.in/",
+      "description": "Higher secondary studies preparing for specialised university coursework."
+    },
+    {
+      "period": "2023 – 2024",
+      "title": "ADCA (Advance Diploma in Computer Application) & KYP",
+      "institution": "Professional Certification",
+      "website": "#",
+      "description": "Practical diploma covering software, office automation and applied computing."
+    },
+    {
+      "period": "2024 – Present",
+      "title": "Bachelor of Computer Application",
+      "institution": "Vivekananda Global University",
+      "website": "https://www.vgu.ac.in/",
+      "description": "Undergraduate degree in computer applications with advanced coursework."
+    }
+  ],
+  "projects": [
+    {
+      "title": "SmartCreationPoint",
+      "description": "A live project built for modern web publishing and content workflows.",
+      "tags": ["PHP", "MySQL", "JS", "HTML", "CSS"],
+      "image": "/scp-logo.jpg",
+      "github": "https://github.com/surajkumar071/smartcreationpoint.git",
+      "live": "https://smartcreationpoint.com"
+    },
+    {
+      "title": "Suraj Kumar",
+      "description": "Modern, responsive portfolio with smooth animations and glassmorphic design.",
+      "tags": ["React", "Framer Motion", "Tailwind", "Vite"],
+      "image": "/portfoliochand.jpg",
+      "github": "#",
+      "live": "https://suraj-portfolio-murex.vercel.app/"
+    },
+    {
+      "title": "Samim Portfolio",
+      "description": "Modern, responsive portfolio with smooth animations and a polished presentation.",
+      "tags": ["React", "Framer Motion", "Tailwind", "Vite"],
+      "image": "/portfoliosamim.jpg",
+      "github": "#",
+      "live": "https://samim-portfolio-two.vercel.app/"
+    }
+  ],
+  "contact": {
+    "heading": "Get in Touch",
+    "description": "I'm always open to new opportunities and interesting projects. Feel free to reach out through any of these channels.",
+    "items": [
+      { "label": "WhatsApp", "value": "+91 9006192179", "href": "https://wa.me/919006192179", "iconKey": "whatsapp", "action": "Chat on WhatsApp" },
+      { "label": "Email", "value": "surajnirala9006@gmail.com", "href": "mailto:surajnirala9006@gmail.com", "iconKey": "email", "action": "Send Email" },
+      { "label": "GitHub", "value": "github.com/surajkumar071", "href": "https://github.com/surajkumar071", "iconKey": "github", "action": "View Profile" },
+      { "label": "LinkedIn", "value": "linkedin.com/in/surajkumar071", "href": "https://www.linkedin.com/in/surajkumar071", "iconKey": "linkedin", "action": "Open Profile" },
+      { "label": "Twitter / X", "value": "x.com/_surajnirala_", "href": "https://x.com/_surajnirala_", "iconKey": "twitter", "action": "Open X" },
+      { "label": "Instagram", "value": "instagram.com/_surajnirala_", "href": "https://www.instagram.com/_surajnirala_", "iconKey": "instagram", "action": "Open Instagram" }
+    ]
+  },
+  "footer": {
+    "brand": "Suraj Kumar",
+    "tagline": "Building amazing digital experiences"
+  },
+  "resumes": [
+    {
+      "id": 1,
+      "name": "Latest Resume",
+      "fileName": "Resume.pdf",
+      "date": "May 2026",
+      "description": "Current professional resume"
+    },
+    {
+      "id": 2,
+      "name": "Resume v2",
+      "fileName": "Resume-v2.pdf",
+      "date": "March 2026",
+      "description": "Previous version"
+    },
+    {
+      "id": 3,
+      "name": "Resume v1",
+      "fileName": "Resume-v1.pdf",
+      "date": "January 2026",
+      "description": "Original resume"
+    }
+  ]
+}

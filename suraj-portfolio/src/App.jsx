@@ -7,8 +7,41 @@ import { SiTypescript, SiTailwindcss, SiMysql, SiMongodb, SiNextdotjs, SiJupyter
 import ThemeToggle from "./components/ThemeToggle.jsx";
 import HeroSlider from "./components/HeroSlider.jsx";
 import EducationTimeline from "./components/EducationTimeline.jsx";
+import portfolioData from "./data/portfolioData.json";
 const ChatBot = lazy(() => import("./components/ChatBot.jsx"));
 const ResumePage = lazy(() => import("./components/ResumePage.jsx"));
+const AdminPage = lazy(() => import("./components/AdminPage.jsx"));
+
+const SKILL_ICONS = {
+  react: FaReact,
+  html: FaHtml5,
+  css: SiTailwindcss,
+  nextjs: SiNextdotjs,
+  nodejs: FaNode,
+  python: FaPython,
+  java: FaJava,
+  docker: FaDocker,
+  mysql: SiMysql,
+  mongodb: SiMongodb,
+  aws: FaDatabase,
+  github: FaGithub,
+  git: FaGitAlt,
+  vscode: FaLaptopCode,
+  jupyter: SiJupyter,
+  canva: SiCanva,
+  word: FaFileWord,
+  excel: FaFileExcel,
+  powerpoint: FaFilePowerpoint,
+};
+
+const CONTACT_ICONS = {
+  whatsapp: FaWhatsapp,
+  email: FaEnvelope,
+  github: FaGithub,
+  linkedin: FaLinkedin,
+  twitter: FaXTwitter,
+  instagram: FaInstagram,
+};
 
 // ============ ANIMATED BACKGROUND ============
 const AnimatedBackground = ({ theme }) => {
@@ -324,12 +357,7 @@ const HeroSection = ({ theme }) => {
 
 // ============ ABOUT SECTION ============
 const AboutSection = ({ theme }) => {
-  const stats = [
-    { label: "Projects Completed", value: "2+" },
-    { label: "Happy Clients", value: "5+" },
-    { label: "Years Experience", value: "1+" },
-    { label: "Technologies", value: "10+" },
-  ];
+  const { subtitle, paragraphs, stats } = portfolioData.about;
 
   return (
     <section id="about" className="bg-slate-50 px-4 py-20 transition-all duration-500 sm:px-6 dark:bg-[#050505]">
@@ -346,7 +374,7 @@ const AboutSection = ({ theme }) => {
             About <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400">Me</span>
           </h2>
           <p className="mx-auto max-w-2xl text-lg text-slate-600 transition-all duration-500 dark:text-gray-400">
-            Passionate about creating innovative solutions through technology
+            {subtitle}
           </p>
         </motion.div>
 
@@ -360,12 +388,16 @@ const AboutSection = ({ theme }) => {
             transition={{ duration: 0.6 }}
             className="space-y-6"
           >
-            <p className="text-lg leading-relaxed text-slate-700 transition-all duration-500 dark:text-gray-300">
-              I'm a full-stack developer with a passion for building beautiful and functional web applications. With expertise in modern technologies and AI integration, I create solutions that not only meet technical requirements but also provide exceptional user experiences.
-            </p>
-            <p className="text-lg leading-relaxed text-slate-600 transition-all duration-500 dark:text-gray-400">
-              My journey in tech started with a curiosity to solve real-world problems. Today, I specialize in scalable architectures, responsive design, and cutting-edge AI solutions.
-            </p>
+            {paragraphs.map((text, idx) => (
+              <p
+                key={idx}
+                className={`text-lg leading-relaxed transition-all duration-500 ${
+                  idx === 0 ? "text-slate-700 dark:text-gray-300" : "text-slate-600 dark:text-gray-400"
+                }`}
+              >
+                {text}
+              </p>
+            ))}
             <div className="pt-4">
               <motion.a
                 href="#contact"
@@ -407,52 +439,13 @@ const AboutSection = ({ theme }) => {
 // ============ SKILLS SECTION ============
 const SkillsSection = ({ theme }) => {
   const isDark = theme === "dark";
-  const skillCategories = [
-    {
-      category: "Frontend",
-      skills: [
-        { name: "React", icon: FaReact, color: "from-blue-600 to-blue-400" },
-        { name: "HTML", icon: FaHtml5, color: "from-orange-600 to-orange-400" },
-        { name: "CSS", icon: SiTailwindcss, color: "from-cyan-600 to-cyan-400" },
-        { name: "Next.js", icon: SiNextdotjs, color: "from-gray-600 to-gray-400" },
-      ],
-    },
-    {
-      category: "Backend",
-      skills: [
-        { name: "Node.js", icon: FaNode, color: "from-green-600 to-green-400" },
-        { name: "Python", icon: FaPython, color: "from-yellow-600 to-yellow-400" },
-        { name: "Java", icon: FaJava, color: "from-orange-600 to-orange-400" },
-        { name: "Docker", icon: FaDocker, color: "from-blue-600 to-blue-400" },
-      ],
-    },
-    {
-      category: "Databases & Tools",
-      skills: [
-        { name: "MySQL", icon: SiMysql, color: "from-blue-600 to-blue-400" },
-        { name: "MongoDB", icon: SiMongodb, color: "from-green-600 to-green-400" },
-        { name: "AWS", icon: FaDatabase, color: "from-orange-600 to-orange-400" },
-      ],
-    },
-    {
-      category: "Development Tools",
-      skills: [
-        { name: "Github", icon: FaGithub, color: "from-gray-700 to-gray-900" },
-        { name: "Git", icon: FaGitAlt, color: "from-orange-600 to-orange-400" },
-        { name: "VS Code", icon: FaLaptopCode, color: "from-blue-600 to-blue-400" },
-        { name: "Jupyter Notebook", icon: SiJupyter, color: "from-orange-600 to-orange-400" },
-        { name: "Canva", icon: SiCanva, color: "from-purple-600 to-purple-400" },
-      ],
-    },
-    {
-      category: "MS Office",
-      skills: [
-        { name: "Word", icon: FaFileWord, color: "from-blue-600 to-blue-400" },
-        { name: "Excel", icon: FaFileExcel, color: "from-green-600 to-green-400" },
-        { name: "PowerPoint", icon: FaFilePowerpoint, color: "from-red-600 to-red-400" },
-      ],
-    },
-  ];
+  const skillCategories = portfolioData.skillCategories.map((cat) => ({
+    ...cat,
+    skills: cat.skills.map((s) => ({
+      ...s,
+      icon: SKILL_ICONS[s.iconKey] || FaLaptopCode,
+    })),
+  }));
 
   return (
     <section id="skills" className="relative overflow-hidden bg-white text-slate-900 dark:bg-[#070707] dark:text-white px-4 py-24 transition-all duration-500 sm:px-6">
@@ -633,32 +626,7 @@ const SkillsSection = ({ theme }) => {
 
 // ============ PROJECTS SECTION ============
 const ProjectsSection = ({ theme }) => {
-  const projects = [
-    {
-      title: "SmartCreationPoint",
-      description: "A live project built for modern web publishing and content workflows.",
-      tags: ["PHP", "MySQL", "JS", "HTML", "CSS"],
-      image: "/scp-logo.jpg",
-      github: "https://github.com/surajkumar071/smartcreationpoint.git",
-      live: "https://smartcreationpoint.com",
-    },
-    {
-      title: "Suraj Kumar",
-      description: "Modern, responsive portfolio with smooth animations and glassmorphic design.",
-      tags: ["React", "Framer Motion", "Tailwind", "Vite"],
-      image: "/portfoliochand.jpg",
-      github: "#",
-      live: "https://suraj-portfolio-murex.vercel.app/",
-    },
-    {
-      title: "Samim Portfolio",
-      description: "Modern, responsive portfolio with smooth animations and a polished presentation.",
-      tags: ["React", "Framer Motion", "Tailwind", "Vite"],
-      image: "/portfoliosamim.jpg",
-      github: "#",
-      live: "https://samim-portfolio-two.vercel.app/",
-    },
-  ];
+  const projects = portfolioData.projects;
 
   return (
     <section id="projects" className="bg-slate-50 px-4 py-20 transition-all duration-500 sm:px-6 dark:bg-[#050505]">
@@ -802,22 +770,18 @@ const ContactSection = ({ theme }) => {
 
           <div className="mb-6 max-w-2xl">
             <h3 className="mb-2 text-3xl font-black tracking-tight text-slate-950 transition-all duration-500 dark:text-white">
-              Get in Touch
+              {portfolioData.contact.heading}
             </h3>
             <p className="max-w-xl text-slate-700 transition-all duration-500 dark:text-gray-300">
-              I'm always open to new opportunities and interesting projects. Feel free to reach out through any of these channels.
+              {portfolioData.contact.description}
             </p>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {[
-              { label: "WhatsApp", value: "+91 9006192179", href: "https://wa.me/919006192179", icon: FaWhatsapp, action: "Chat on WhatsApp" },
-              { label: "Email", value: "surajnirala9006@gmail.com", href: "mailto:surajnirala9006@gmail.com", icon: FaEnvelope, action: "Send Email" },
-              { label: "GitHub", value: "github.com/surajkumar071", href: "https://github.com/surajkumar071", icon: FaGithub, action: "View Profile" },
-              { label: "LinkedIn", value: "linkedin.com/in/surajkumar071", href: "https://www.linkedin.com/in/surajkumar071", icon: FaLinkedin, action: "Open Profile" },
-              { label: "Twitter / X", value: "x.com/_surajnirala_", href: "https://x.com/_surajnirala_", icon: FaXTwitter, action: "Open X" },
-              { label: "Instagram", value: "instagram.com/_surajnirala_", href: "https://www.instagram.com/_surajnirala_", icon: FaInstagram, action: "Open Instagram" },
-            ].map((contact) => (
+            {portfolioData.contact.items.map((item) => ({
+              ...item,
+              icon: CONTACT_ICONS[item.iconKey] || FaEnvelope,
+            })).map((contact) => (
               <motion.a
                 key={contact.label}
                 href={contact.href}
@@ -866,9 +830,9 @@ const Footer = ({ theme }) => {
             viewport={{ once: true }}
           >
             <h3 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400 mb-2">
-              Suraj Kumar
+              {portfolioData.footer.brand}
             </h3>
-            <p className="text-slate-600 transition-all duration-500 dark:text-gray-400">Building amazing digital experiences</p>
+            <p className="text-slate-600 transition-all duration-500 dark:text-gray-400">{portfolioData.footer.tagline}</p>
           </motion.div>
 
           {/* Quick Links */}
@@ -948,6 +912,7 @@ const Footer = ({ theme }) => {
 export default function App() {
   const location = useLocation();
   const isResumePage = location.pathname === "/resume";
+  const isAdminPage = location.pathname === "/admin";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
   const [theme, setTheme] = useState(() => {
@@ -1066,6 +1031,16 @@ export default function App() {
           }
         />
         <Route
+          path="/admin"
+          element={
+            <Suspense fallback={null}>
+              <main>
+                <AdminPage theme={theme} />
+              </main>
+            </Suspense>
+          }
+        />
+        <Route
           path="*"
           element={
             <main>
@@ -1079,10 +1054,12 @@ export default function App() {
           }
         />
       </Routes>
-      <Suspense fallback={null}>
-        <ChatBot />
-      </Suspense>
-      <Footer theme={theme} />
+      {!isAdminPage && (
+        <Suspense fallback={null}>
+          <ChatBot />
+        </Suspense>
+      )}
+      {!isAdminPage && <Footer theme={theme} />}
     </div>
   );
 }

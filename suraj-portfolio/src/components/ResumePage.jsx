@@ -4,33 +4,12 @@ import { Document, Page, pdfjs } from "react-pdf";
 import { FaEye, FaDownload, FaTimes, FaCalendar, FaExpand, FaCompress, FaSearchPlus, FaSearchMinus } from "react-icons/fa";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
+import portfolioData from "../data/portfolioData.json";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 // Available resumes list
-const RESUMES_LIST = [
-  {
-    id: 1,
-    name: "Latest Resume",
-    fileName: "Resume.pdf",
-    date: "May 2026",
-    description: "Current professional resume",
-  },
-  {
-    id: 2,
-    name: "Resume v2",
-    fileName: "Resume-v2.pdf",
-    date: "March 2026",
-    description: "Previous version",
-  },
-  {
-    id: 3,
-    name: "Resume v1",
-    fileName: "Resume-v1.pdf",
-    date: "January 2026",
-    description: "Original resume",
-  },
-];
+const RESUMES_LIST = portfolioData.resumes;
 
 const particles = Array.from({ length: 14 }, (_, index) => ({
   id: index,

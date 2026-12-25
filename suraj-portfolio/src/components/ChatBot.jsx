@@ -2,44 +2,23 @@ import { useEffect, useRef, useState, memo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaWhatsapp, FaGithub, FaLinkedin, FaRobot, FaTimes } from "react-icons/fa";
 import { FaXTwitter, FaInstagram } from "react-icons/fa6";
+import portfolioData from "../data/portfolioData.json";
 
-const LINKS = [
-  {
-    label: "WhatsApp",
-    href: "https://wa.me/919006192179",
-    icon: FaWhatsapp,
-    glow: "from-emerald-500/30 to-green-500/10",
-    border: "border-emerald-400/20",
-  },
-  {
-    label: "GitHub",
-    href: "https://github.com/surajkumar071",
-    icon: FaGithub,
-    glow: "from-slate-400/20 to-red-500/10",
-    border: "border-white/10",
-  },
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/in/surajkumar071",
-    icon: FaLinkedin,
-    glow: "from-sky-500/25 to-red-500/10",
-    border: "border-sky-400/20",
-  },
-  {
-    label: "Twitter / X",
-    href: "https://x.com/_surajnirala_",
-    icon: FaXTwitter,
-    glow: "from-slate-400/20 to-red-500/10",
-    border: "border-white/10",
-  },
-  {
-    label: "Instagram",
-    href: "https://www.instagram.com/_surajnirala_",
-    icon: FaInstagram,
-    glow: "from-fuchsia-500/20 to-red-500/10",
-    border: "border-fuchsia-400/20",
-  },
-];
+const CONTACT_ICON_META = {
+  whatsapp: { icon: FaWhatsapp, glow: "from-emerald-500/30 to-green-500/10", border: "border-emerald-400/20" },
+  github: { icon: FaGithub, glow: "from-slate-400/20 to-red-500/10", border: "border-white/10" },
+  linkedin: { icon: FaLinkedin, glow: "from-sky-500/25 to-red-500/10", border: "border-sky-400/20" },
+  twitter: { icon: FaXTwitter, glow: "from-slate-400/20 to-red-500/10", border: "border-white/10" },
+  instagram: { icon: FaInstagram, glow: "from-fuchsia-500/20 to-red-500/10", border: "border-fuchsia-400/20" },
+};
+
+const LINKS = portfolioData.contact.items
+  .filter((item) => CONTACT_ICON_META[item.iconKey])
+  .map((item) => ({
+    label: item.label,
+    href: item.href,
+    ...CONTACT_ICON_META[item.iconKey],
+  }));
 
 function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);

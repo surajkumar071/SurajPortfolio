@@ -1,33 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FaArrowRight } from "react-icons/fa";
+import portfolioData from "../data/portfolioData.json";
 
-const slides = [
-  {
-    id: 1,
-    title: "Hi, I'm Suraj",
-    subtitle: "Data Science and Agentic AI Developer",
-    img: "/profile.jpg",
-    ctaPrimary: { text: "View Projects", href: "#projects" },
-    ctaSecondary: { text: "Contact Me", href: "#contact" },
-  },
-  {
-    id: 2,
-    title: "I Build Modern AI Applications",
-    subtitle: "Creative Developer & UI Designer",
-    img: "/profile2.jpg",
-    ctaPrimary: { text: "See Work", href: "#projects" },
-    ctaSecondary: { text: "Hire Me", href: "#contact" },
-  },
-  {
-    id: 3,
-    title: "Transforming Ideas Into Digital Experiences",
-    subtitle: "React • AI • Full Stack",
-    img: "/profile3.jpg",
-    ctaPrimary: { text: "Explore", href: "#projects" },
-    ctaSecondary: { text: "Get In Touch", href: "#contact" },
-  },
-];
+const slides = portfolioData.heroSlides;
 
 export default function HeroSlider({ theme }) {
   const isDark = theme === "dark";
