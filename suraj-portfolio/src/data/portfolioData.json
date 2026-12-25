@@ -1,4 +1,12 @@
 {
+  "visibility": {
+    "about": true,
+    "skills": true,
+    "education": true,
+    "projects": true,
+    "resume": true,
+    "contact": true
+  },
   "heroSlides": [
     {
       "id": 1,

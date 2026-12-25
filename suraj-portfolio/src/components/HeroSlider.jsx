@@ -8,6 +8,7 @@ const slides = portfolioData.heroSlides;
 export default function HeroSlider({ theme }) {
   const isDark = theme === "dark";
   const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
   const timeoutRef = useRef(null);
 
@@ -15,24 +16,44 @@ export default function HeroSlider({ theme }) {
     if (isPaused) return;
 
     timeoutRef.current = setTimeout(() => {
+      setDirection(1);
       setIndex((current) => (current + 1) % slides.length);
     }, 4500);
 
     return () => clearTimeout(timeoutRef.current);
   }, [index, isPaused]);
 
-  const goTo = (slideIndex) => setIndex(slideIndex % slides.length);
-
-  const textVariants = {
-    initial: { x: -40, opacity: 0 },
-    animate: { x: 0, opacity: 1, transition: { duration: 0.9 } },
-    exit: { x: -20, opacity: 0, transition: { duration: 0.6 } },
+  const goTo = (slideIndex) => {
+    const target = slideIndex % slides.length;
+    setDirection(target > index || (index === slides.length - 1 && target === 0) ? 1 : -1);
+    setIndex(target);
   };
 
-  const imageVariants = {
-    initial: { x: 60, opacity: 0, scale: 1.02 },
-    animate: { x: 0, opacity: 1, scale: 1, transition: { duration: 1.1 } },
-    exit: { x: 30, opacity: 0, scale: 1.03, transition: { duration: 0.8 } },
+  const smoothEase = [0.22, 1, 0.36, 1];
+
+  const textGroupVariants = {
+    initial: (dir) => ({ opacity: 0, x: dir * 32, scale: 0.98 }),
+    animate: {
+      opacity: 1,
+      x: 0,
+      scale: 1,
+      transition: { duration: 0.55, ease: smoothEase, staggerChildren: 0.06 },
+    },
+    exit: (dir) => ({
+      opacity: 0,
+      x: dir * -24,
+      scale: 0.98,
+      transition: { duration: 0.3, ease: [0.4, 0, 1, 1] },
+    }),
+  };
+
+  const textLineVariants = {
+    initial: (dir) => ({ opacity: 0, x: dir * 16 }),
+    animate: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: 0.5, ease: smoothEase },
+    },
   };
 
   return (
@@ -55,100 +76,146 @@ export default function HeroSlider({ theme }) {
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
           <div className="z-10">
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.div
                 key={slides[index].id}
-                variants={textVariants}
+                custom={direction}
+                variants={textGroupVariants}
                 initial="initial"
                 animate="animate"
                 exit="exit"
                 className="max-w-xl space-y-6"
               >
-                <h2 className={`fancy-heading text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl`}>
+                {/* Synced Slide Counter Eyebrow */}
+                <motion.div custom={direction} variants={textLineVariants} className="inline-flex items-center gap-2.5">
+                  <span className="h-[2px] w-6 rounded-full bg-gradient-to-r from-red-500 to-orange-400" />
+                  <span className={`text-xs font-semibold uppercase tracking-[0.22em] ${isDark ? "text-red-300/90" : "text-red-600"}`}>
+                    0{index + 1} / 0{slides.length}
+                  </span>
+                </motion.div>
+
+                {/* Smooth Directional Heading */}
+                <motion.h2
+                  custom={direction}
+                  variants={textLineVariants}
+                  className="fancy-heading text-4xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl"
+                >
                   {slides[index].title}
-                </h2>
+                </motion.h2>
 
-                <p className={`max-w-lg text-lg sm:text-xl ${isDark ? "text-red-100/85" : "text-slate-700"}`}>
+                {/* Coordinated Subtitle */}
+                <motion.p
+                  custom={direction}
+                  variants={textLineVariants}
+                  className={`max-w-lg text-lg leading-relaxed sm:text-xl ${isDark ? "text-red-100/80" : "text-slate-600"}`}
+                >
                   {slides[index].subtitle}
-                </p>
+                </motion.p>
 
-                <div className="mt-6 flex gap-4">
-                  <a href={slides[index].ctaPrimary.href} className="btn-primary">
+                {/* Coordinated CTA Buttons */}
+                <motion.div custom={direction} variants={textLineVariants} className="flex flex-wrap gap-4 pt-2">
+                  <motion.a
+                    href={slides[index].ctaPrimary.href}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="btn-primary group"
+                  >
                     {slides[index].ctaPrimary.text}
-                    <FaArrowRight />
-                  </a>
+                    <FaArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
+                  </motion.a>
 
-                  <a href={slides[index].ctaSecondary.href} className="btn-secondary">
+                  <motion.a
+                    href={slides[index].ctaSecondary.href}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="btn-secondary"
+                  >
                     {slides[index].ctaSecondary.text}
-                  </a>
-                </div>
+                  </motion.a>
+                </motion.div>
 
-                <div className="mt-8 flex items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    {slides.map((slide, slideIndex) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        onClick={() => goTo(slideIndex)}
-                        aria-label={`Go to slide ${slideIndex + 1}`}
-                        className={`h-3 w-3 rounded-full transition-all duration-500 ${
-                          index === slideIndex
-                            ? isDark
-                              ? "scale-110 bg-red-400"
-                              : "scale-110 bg-red-600"
-                            : isDark
-                              ? "bg-red-900/30"
-                              : "bg-red-300"
-                        }`}
-                      />
-                    ))}
-                  </div>
+                {/* Minimal Synced Progress Indicators */}
+                <div className="flex items-center gap-2 pt-4">
+                  {slides.map((slide, slideIndex) => (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => goTo(slideIndex)}
+                      aria-label={`Go to slide ${slideIndex + 1}`}
+                      className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-500 ${
+                        index === slideIndex
+                          ? isDark
+                            ? "w-10 bg-white/15"
+                            : "w-10 bg-red-200"
+                          : isDark
+                            ? "w-3 bg-white/15 hover:bg-white/30"
+                            : "w-3 bg-red-300/60 hover:bg-red-400"
+                      }`}
+                    >
+                      {index === slideIndex && (
+                        <motion.span
+                          key={`progress-${slides[index].id}`}
+                          initial={{ width: "0%" }}
+                          animate={{ width: "100%" }}
+                          transition={{ duration: isPaused ? 0.2 : 4.5, ease: "linear" }}
+                          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-red-500 to-orange-400"
+                        />
+                      )}
+                    </button>
+                  ))}
                 </div>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <div className="relative z-10 flex items-center justify-center">
-            <div className="w-full px-1 sm:px-0">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={slides[index].id}
-                  variants={imageVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className={`hero-image-card relative overflow-hidden rounded-2xl transition-all duration-700 ${
-                    isDark
-                      ? "bg-gradient-to-br from-red-900/10 to-transparent"
-                      : "bg-white/70 shadow-[0_24px_70px_rgba(127,29,29,0.10)] backdrop-blur-xl"
-                  }`}
-                >
-                  <div
-                    className={`absolute inset-0 ${isDark ? "bg-black/20" : "bg-gradient-to-t from-white/25 via-white/5 to-transparent"}`}
-                    aria-hidden="true"
-                  />
+          <div className="relative z-10 flex flex-col items-center justify-center py-6">
+            {/* 3D Coverflow Carousel — center focus, symmetric left/right wings, zero overlay */}
+            <div
+              className="relative flex h-[380px] w-full max-w-xl items-center justify-center sm:h-[440px] lg:h-[480px]"
+              style={{ perspective: "1200px" }}
+            >
+              {slides.map((slide, sIdx) => {
+                const offset = (sIdx - index + slides.length) % slides.length;
+                const isCenter = offset === 0;
+                const isRight = slides.length > 1 && offset === 1;
+                const isLeft = slides.length > 2 && offset === slides.length - 1;
+                const isHidden = !isCenter && !isRight && !isLeft;
 
-                  <div className="relative premium-image-wrap w-full overflow-hidden rounded-2xl">
-                    <div className="relative w-full aspect-square sm:h-80 md:h-96 lg:h-[520px] overflow-hidden rounded-2xl">
-                      <motion.img
-                        src={slides[index].img}
-                        alt={slides[index].title}
-                        loading="eager"
-                        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[900ms] ease-[cubic-bezier(.2,.9,.3,1)]"
-                        initial={{ scale: 1.08, y: 10, rotate: -1.5 }}
-                        animate={{ scale: 1, y: 0, rotate: 0 }}
-                        exit={{ scale: 1.04, y: 6, rotate: 1 }}
-                        transition={{ duration: 1.1, ease: [0.2, 0.9, 0.3, 1] }}
-                      />
-                    </div>
+                const animateProps = isCenter
+                  ? { x: 0, scale: 1, rotateY: 0, zIndex: 30, opacity: 1 }
+                  : isRight
+                    ? { x: "42%", scale: 0.8, rotateY: -22, zIndex: 20, opacity: 0.82 }
+                    : isLeft
+                      ? { x: "-42%", scale: 0.8, rotateY: 22, zIndex: 20, opacity: 0.82 }
+                      : { x: 0, scale: 0.65, rotateY: 0, zIndex: 5, opacity: 0 };
 
-                    <div className="image-vignette" aria-hidden="true" />
-                    <div className="image-border-glow" aria-hidden="true" />
-                    <div className="premium-frame" aria-hidden="true" />
-                    <div className="image-accent bg-red-700/20" aria-hidden="true" />
-                  </div>
-                </motion.div>
-              </AnimatePresence>
+                return (
+                  <motion.div
+                    key={slide.id}
+                    onClick={() => !isHidden && goTo(sIdx)}
+                    animate={animateProps}
+                    whileHover={isCenter ? { scale: 1.02 } : isHidden ? undefined : { scale: 0.85, opacity: 0.95 }}
+                    transition={{ type: "spring", stiffness: 210, damping: 24 }}
+                    style={{ pointerEvents: isHidden ? "none" : "auto" }}
+                    className={`absolute h-[350px] w-[240px] cursor-pointer overflow-hidden rounded-[2rem] border-2 shadow-2xl sm:h-[410px] sm:w-[290px] lg:h-[450px] lg:w-[320px] ${
+                      isCenter
+                        ? isDark
+                          ? "border-white/30 shadow-[0_28px_70px_rgba(0,0,0,0.85)]"
+                          : "border-white shadow-[0_28px_70px_rgba(15,23,42,0.2)]"
+                        : isDark
+                          ? "border-white/15 shadow-[0_18px_45px_rgba(0,0,0,0.65)]"
+                          : "border-slate-200 shadow-[0_18px_45px_rgba(15,23,42,0.12)]"
+                    }`}
+                  >
+                    <img
+                      src={slide.img}
+                      alt={slide.title}
+                      loading="eager"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </div>

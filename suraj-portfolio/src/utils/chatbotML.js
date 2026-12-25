@@ -1,0 +1,353 @@
+// Lightweight Browser ML Engine: TF-IDF + Cosine Similarity + Online Reinforcement Learning
+const MEMORY_KEY = "suraj_chatbot_ml_memory_v1";
+
+const BASE_TRAINING_CORPUS = [
+  {
+    intent: "self_intro",
+    samples: [
+      "how are you", "who are you", "about yourself", "tell me about you", "what are you", "anya", "who is anya",
+      "kaise ho", "kaisi ho", "kaise hain", "kya haal", "kya hal", "tum kaun ho", "aap kaun", "apne bare me", "apne baare me",
+      "कैसे हो", "कैसी हो", "तुम कौन हो", "आप कौन हैं", "अपने बारे में", "अन्या"
+    ],
+  },
+  {
+    intent: "greeting",
+    samples: [
+      "hi", "hello", "hey", "namaste", "namaskar", "pranam", "hola", "hii", "hlo",
+      "good morning", "good afternoon", "good evening", "how are you",
+      "kya haal", "kya hal", "kaise ho", "kaise hain", "aur batao", "subh prabhat",
+      "नमस्ते", "नमस्कार", "कैसे हो", "क्या हाल है", "हेलो", "हाय",
+    ],
+  },
+  {
+    intent: "affirmative",
+    samples: [
+      "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "please", "send",
+      "haan", "ha", "ji", "bilkul", "bhejo", "dikhao", "de do", "chahiye", "next", "more", "another", "aur", "agla", "dusra",
+      "हाँ", "जी", "बिल्कुल", "दिखाओ", "भेजो", "चाहिए", "अगला", "और",
+    ],
+  },
+  {
+    intent: "resume",
+    samples: [
+      "resume", "cv", "biodata", "download resume", "send resume", "show cv", "resume pdf", "his resume", "suraj resume", "want resume",
+      "resume bhejo", "resume dikhao", "cv chahiye", "apna resume do", "biodata bhejo", "resume chahiye",
+      "रिज्यूमे", "बायोडाटा", "सीवी", "रिज्यूमे भेजो", "रिज्यूमे दिखाओ",
+    ],
+  },
+  {
+    intent: "skills",
+    samples: [
+      "skills", "tech stack", "technologies", "programming languages", "what does he know", "react", "python", "data science", "agentic ai", "full stack", "tools", "database",
+      "kya aata hai", "kaunsi skills", "kya jante ho", "coding", "python aata hai", "kya sikha hai",
+      "स्किल्स", "क्या आता है", "कौशल", "कोडिंग", "टेक्नोलॉजी",
+    ],
+  },
+  {
+    intent: "projects",
+    samples: [
+      "projects", "his work", "portfolio", "what has he built", "apps", "smartcreationpoint", "websites", "live projects", "show projects",
+      "kya banaya hai", "projects dikhao", "kaam dikhao", "website banayi", "kya kaam kiya hai",
+      "प्रोजेक्ट्स", "काम", "क्या बनाया है", "वेबसाइट",
+    ],
+  },
+  {
+    intent: "about",
+    samples: [
+      "who is suraj", "tell me about suraj", "about him", "behaviour", "behavior", "personality", "nature", "why hire suraj", "strengths", "is he good", "introduce",
+      "suraj kaun hai", "suraj ke bare me batao", "kaisa ladka hai", "nature kaisa hai", "kya karte hain", "wo kaise hain",
+      "सूरज कौन है", "सूरज के बारे में", "स्वभाव", "व्यवहार", "कौन है",
+    ],
+  },
+  {
+    intent: "education",
+    samples: [
+      "education", "college", "degree", "bca", "vgu", "vivekananda global university", "school", "study", "qualification", "certification",
+      "padhai", "kaha padhte ho", "college kaunsi hai", "degree kya hai", "kaha se padhe ho",
+      "पढ़ाई", "कॉलेज", "डिग्री", "शिक्षा", "कहाँ पढ़ते हैं",
+    ],
+  },
+  {
+    intent: "contact_whatsapp",
+    samples: [
+      "whatsapp", "phone", "phone number", "mobile", "call", "contact number", "no",
+      "number do", "mobile number", "phone no", "whatsapp number", "call karna hai", "number chahiye",
+      "नंबर", "मोबाइल नंबर", "व्हाट्सएप", "फोन नंबर", "कॉल",
+    ],
+  },
+  {
+    intent: "contact_email",
+    samples: ["email", "mail", "gmail", "email id", "send mail", "email do", "mail id", "ईमेल", "मेल"],
+  },
+  {
+    intent: "contact_github",
+    samples: ["github", "git", "repositories", "repos", "source code", "github link", "गिटहब"],
+  },
+  {
+    intent: "contact_linkedin",
+    samples: ["linkedin", "linkedin profile", "professional profile", "लिंक्डइन"],
+  },
+  {
+    intent: "contact_twitter",
+    samples: ["twitter", "x", "x profile", "tweet", "ट्विटर"],
+  },
+  {
+    intent: "contact_instagram",
+    samples: ["instagram", "insta", "ig", "insta id", "इंस्टाग्राम"],
+  },
+  {
+    intent: "contact_general",
+    samples: [
+      "contact", "connect", "talk to suraj", "hire", "reach out", "message suraj", "collaborate", "meet",
+      "baat karni hai", "contact kaise kare", "milna hai", "sampark", "kaise jude", "baat karna hai",
+      "बात करनी है", "संपर्क", "कैसे जुड़ें", "मिलना है",
+    ],
+  },
+  {
+    intent: "appreciation",
+    samples: [
+      "wow", "nice", "awesome", "great", "amazing", "cool", "impressive", "love it", "good job",
+      "bahut badhiya", "mast", "zabardast", "shandaar", "bahut acha", "badiya",
+      "बहुत अच्छा", "मस्त", "शानदार", "बढ़िया", "कमाल",
+    ],
+  },
+];
+
+const STOPWORDS = new Set([
+  "i", "me", "my", "we", "you", "your", "he", "him", "his", "she", "her",
+  "it", "its", "they", "them", "the", "a", "an", "is", "am", "are", "was",
+  "to", "of", "in", "on", "for", "with", "and", "or", "want", "give", "get",
+  "tell", "show", "can", "could", "would", "please", "pls", "id", "link",
+]);
+
+function tokenize(text) {
+  const words = String(text || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => (w.length > 1 || w === "x") && !STOPWORDS.has(w));
+
+  // Add character 3-grams so typos & Hinglish spelling variants still match accurately
+  const features = [...words];
+  for (const w of words) {
+    if (w.length >= 4) {
+      for (let i = 0; i <= w.length - 3; i += 1) {
+        features.push(`#${w.slice(i, i + 3)}`);
+      }
+    }
+  }
+  return features;
+}
+
+export function detectLanguage(text) {
+  const s = String(text || "").trim();
+  if (/[\u0900-\u097F]/.test(s)) return "hi";
+  if (
+    /\b(kya|kaise|kaisa|kaisi|kaun|kon|kaha|kahan|kidhar|kab|kyu|kyun|batao|bata|bataiye|btaiye|btao|batayein|bhejo|bhej|bhejiye|dikhao|dikha|dikhaiye|dijiye|kijiye|kariye|chahiye|karna|karni|karo|kr|kro|krna|krke|hai|hain|ho|hu|hun|h|haan|ha|ji|nahi|nhi|na|mera|mere|meri|apna|apne|apni|tera|tere|tum|tumhara|aap|aapka|aapke|unka|unke|unki|inhe|unhe|aur|bhi|se|ko|ke|ki|ka|me|mein|par|pe|padhai|baat|bare|baare|samjhe|samajh|mast|badhiya|badiya|acha|achha|achhe|namaste|namaskar|shukriya|dhanyavaad|bhai|yaar|sir|aata|aati|jante|banaya|banayi|ladka|hum|wo|woh|ye|yeh|iska|uska|de|do|lo|le|kuch|kuchh|bahut|bohot|thoda|abhi|raha|rahi|rahe|rha|rhi|rhe|sakta|sakti|sakte|wala|wali|wale|kaam|naam|jaanna|puchna)\b/i.test(
+      s
+    )
+  ) {
+    return "hinglish";
+  }
+  // If non-ASCII (e.g. Arabic, Bengali, Japanese, Cyrillic, accented European) -> auto-translate
+  if (/[^\x00-\x7F]/.test(s)) return "auto";
+  return "en";
+}
+
+export async function translateText(text, targetLang, sourceLang = "auto") {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+    sourceLang
+  )}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error("Translate failed");
+    const data = await res.json();
+    const translated = Array.isArray(data?.[0])
+      ? data[0].map((chunk) => chunk?.[0] || "").join("")
+      : text;
+    const detected = data?.[2] || sourceLang;
+    return { text: translated || text, detectedLang: detected };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function loadLearnedSamples() {
+  try {
+    const raw = window.localStorage.getItem(MEMORY_KEY);
+    if (!raw) return { samples: [], positiveHits: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      samples: Array.isArray(parsed.samples) ? parsed.samples : [],
+      positiveHits: parsed.positiveHits || {},
+    };
+  } catch {
+    return { samples: [], positiveHits: {} };
+  }
+}
+
+function saveLearnedSamples(memory) {
+  try {
+    window.localStorage.setItem(MEMORY_KEY, JSON.stringify(memory));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function buildTFIDFModel(corpus) {
+  const docs = [];
+  for (const group of corpus) {
+    for (const text of group.samples) {
+      const tokens = tokenize(text);
+      if (tokens.length) docs.push({ intent: group.intent, tokens });
+    }
+  }
+
+  const df = new Map();
+  for (const doc of docs) {
+    const unique = new Set(doc.tokens);
+    for (const term of unique) {
+      df.set(term, (df.get(term) || 0) + 1);
+    }
+  }
+
+  const N = docs.length || 1;
+  const idf = new Map();
+  for (const [term, count] of df.entries()) {
+    idf.set(term, Math.log((N + 1) / (count + 1)) + 1);
+  }
+
+  const vectorize = (tokens) => {
+    const tf = new Map();
+    for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
+    const vec = new Map();
+    let normSq = 0;
+    for (const [term, freq] of tf.entries()) {
+      const weight = (freq / tokens.length) * (idf.get(term) || 1.2);
+      vec.set(term, weight);
+      normSq += weight * weight;
+    }
+    return { vec, norm: Math.sqrt(normSq) || 1 };
+  };
+
+  const docVectors = docs.map((d) => ({ intent: d.intent, ...vectorize(d.tokens) }));
+
+  return {
+    predict(query) {
+      const qTokens = tokenize(query);
+      if (!qTokens.length) return { intent: "fallback", confidence: 0 };
+
+      const qv = vectorize(qTokens);
+      let bestIntent = "fallback";
+      let bestScore = 0;
+
+      for (const dv of docVectors) {
+        let dot = 0;
+        for (const [term, w] of qv.vec.entries()) {
+          if (dv.vec.has(term)) dot += w * dv.vec.get(term);
+        }
+        const cosine = dot / (qv.norm * dv.norm);
+        if (cosine > bestScore) {
+          bestScore = cosine;
+          bestIntent = dv.intent;
+        }
+      }
+
+      return {
+        intent: bestScore >= 0.25 ? bestIntent : "fallback",
+        confidence: Number(bestScore.toFixed(2)),
+      };
+    },
+  };
+}
+
+let cachedMemory = loadLearnedSamples();
+
+function getMergedCorpus() {
+  const map = new Map();
+  for (const g of BASE_TRAINING_CORPUS) {
+    map.set(g.intent, [...g.samples]);
+  }
+  for (const item of cachedMemory.samples) {
+    if (map.has(item.intent)) {
+      map.get(item.intent).push(item.text);
+    }
+  }
+  return Array.from(map.entries()).map(([intent, samples]) => ({ intent, samples }));
+}
+
+let model = buildTFIDFModel(getMergedCorpus());
+
+const EXPLICIT_RULES = [
+  { intent: "self_intro", pattern: /(how are you|who are you|about yourself|tell me about you|who is anya|\banya\b|kaise ho|kaisi ho|kaise hain|kya haal|kya hal|tum kaun|aap kaun|apne bare|apne baare|कैसे हो|कैसी हो|तुम कौन|अपने बारे|अन्या)/i },
+  { intent: "contact_github", pattern: /(github|गिटहब|\brepo\b|\brepos\b)/i },
+  { intent: "contact_linkedin", pattern: /(linkedin|लिंक्डइन)/i },
+  { intent: "contact_instagram", pattern: /(instagram|\binsta\b|\big\b|इंस्टाग्राम)/i },
+  { intent: "contact_twitter", pattern: /(twitter|ट्विटर|\bx\.com\b)/i },
+  { intent: "contact_whatsapp", pattern: /(whatsapp|व्हाट्सएप|\bphone\b|\bmobile\b|\bnumber\b|\bcall\b|नंबर|फोन)/i },
+  { intent: "contact_email", pattern: /(\bemail\b|\bmail\b|\bgmail\b|ईमेल|मेल)/i },
+  { intent: "resume", pattern: /(\bresume\b|\bcv\b|biodata|bio\s*data|रिज्यूमे|बायोडाटा|सीवी)/i },
+  { intent: "skills", pattern: /(\bskill|\btech\b|\bstack\b|\bpython\b|\breact\b|\bcoding\b|स्किल|टेक्नोलॉजी)/i },
+  { intent: "projects", pattern: /(\bproject|smartcreationpoint|प्रोजेक्ट)/i },
+  { intent: "education", pattern: /(\beducation\b|\bcollege\b|\bbca\b|\bvgu\b|\bdegree\b|\bschool\b|\bpadhai\b|पढ़ाई|कॉलेज)/i },
+  { intent: "about", pattern: /(behaviour|behavior|personality|\bnature\b|who is suraj|suraj kaun|bare me|baare me|स्वभाव|व्यवहार)/i },
+  { intent: "contact_general", pattern: /(\bcontact\b|\bconnect\b|\bhire\b|\bbaat\b|\bsampark\b|संपर्क|बात करनी)/i },
+  { intent: "affirmative", pattern: /^(yes|yeah|yep|yup|haan|ha|ji|ok|okay|sure|please|next|more|aur|agla|हाँ|जी|अगला)\b/i },
+  { intent: "greeting", pattern: /^(hi|hii+|hello|hey|namaste|namaskar|pranam|hola|hlo|good\s*(morning|afternoon|evening|night)|नमस्ते|नमस्कार|हेलो|हाय)\b/i },
+];
+
+const NEGATION_PATTERN = /(\bnhi\b|\bnahi\b|\bno need\b|\bdon'?t\b|\bnot\b|\bmat\b|\balready\b|pahle hi|pehle hi|dekh liya|dekh chuka|jarurat nhi|zarurat nhi|jarurat nahi|नहीं|पहले ही|जरूरत नहीं)/i;
+
+export function classifyMessage(text) {
+  const s = String(text || "").trim();
+  const cleaned = s.toLowerCase();
+
+  // 1. User-taught corrections in localStorage ALWAYS take highest priority
+  const learnedExact = cachedMemory.samples.find((item) => item.text === cleaned);
+  if (learnedExact) {
+    return { intent: learnedExact.intent, confidence: 1 };
+  }
+
+  // 2. Negation / Decline detection ("resume dekh liya", "nhi chahiye", "no need")
+  if (NEGATION_PATTERN.test(s) && !/^(hi|hello|namaste)/i.test(s)) {
+    return { intent: "decline", confidence: 0.95 };
+  }
+
+  // 3. Explicit entity rules
+  for (const rule of EXPLICIT_RULES) {
+    if (rule.pattern.test(s)) {
+      return { intent: rule.intent, confidence: 1 };
+    }
+  }
+
+  // 4. Hybrid word + char 3-gram TF-IDF ML model
+  return model.predict(s);
+}
+
+/**
+ * Self-learning hook: reinforces a query->intent pair in localStorage
+ * and rebuilds the TF-IDF weights immediately.
+ */
+export function learnFromInteraction(query, intent, isPositive = true) {
+  if (!query || !intent || intent === "fallback") return;
+  const cleaned = query.trim().toLowerCase();
+  if (cleaned.length < 2) return;
+
+  if (isPositive) {
+    cachedMemory.samples = cachedMemory.samples.filter((s) => s.text !== cleaned);
+    cachedMemory.samples = [...cachedMemory.samples.slice(-149), { text: cleaned, intent }];
+    cachedMemory.positiveHits[intent] = (cachedMemory.positiveHits[intent] || 0) + 1;
+  } else {
+    cachedMemory.samples = cachedMemory.samples.filter(
+      (s) => !(s.text === cleaned && s.intent === intent)
+    );
+  }
+  saveLearnedSamples(cachedMemory);
+  model = buildTFIDFModel(getMergedCorpus());
+}
+
+export function getLearnedCount() {
+  return cachedMemory.samples.length;
+}

@@ -7,9 +7,9 @@ import { SiTypescript, SiTailwindcss, SiMysql, SiMongodb, SiNextdotjs, SiJupyter
 import ThemeToggle from "./components/ThemeToggle.jsx";
 import HeroSlider from "./components/HeroSlider.jsx";
 import EducationTimeline from "./components/EducationTimeline.jsx";
+import ResumePage from "./components/ResumePage.jsx";
 import portfolioData from "./data/portfolioData.json";
 const ChatBot = lazy(() => import("./components/ChatBot.jsx"));
-const ResumePage = lazy(() => import("./components/ResumePage.jsx"));
 const AdminPage = lazy(() => import("./components/AdminPage.jsx"));
 
 const SKILL_ICONS = {
@@ -86,22 +86,14 @@ const AnimatedBackground = ({ theme }) => {
 // ============ MOBILE MENU ============
 const MobileMenu = ({ isOpen, activeSection, currentPath, theme }) => {
   const isDark = theme === "dark";
-  const menuItems = ["Home", "About", "Skills", "Education", "Projects", "Contact", "Resume"];
+  const menuItems = ["Home", "About", "Skills", "Education", "Projects", "Resume", "Contact"];
 
   const getHref = (item) => {
-    if (item === "Resume") {
-      return "/resume";
-    }
-
     const sectionHref = `#${item.toLowerCase()}`;
     return currentPath === "/" ? sectionHref : `/${sectionHref}`;
   };
 
   const isItemActive = (item) => {
-    if (item === "Resume") {
-      return currentPath === "/resume";
-    }
-
     return currentPath === "/" && activeSection === item.toLowerCase();
   };
 
@@ -145,22 +137,14 @@ const MobileMenu = ({ isOpen, activeSection, currentPath, theme }) => {
 // ============ NAVBAR ============
 const Navbar = ({ mobileMenuOpen, setMobileMenuOpen, activeSection, currentPath, theme, onThemeToggle }) => {
   const isDark = theme === "dark";
-  const menuItems = ["Home", "About", "Skills", "Education", "Projects", "Contact", "Resume"];
+  const menuItems = ["Home", "About", "Skills", "Education", "Projects", "Resume", "Contact"];
 
   const getHref = (item) => {
-    if (item === "Resume") {
-      return "/resume";
-    }
-
     const sectionHref = `#${item.toLowerCase()}`;
     return currentPath === "/" ? sectionHref : `/${sectionHref}`;
   };
 
   const isItemActive = (item) => {
-    if (item === "Resume") {
-      return currentPath === "/resume";
-    }
-
     return currentPath === "/" && activeSection === item.toLowerCase();
   };
 
@@ -933,20 +917,27 @@ export default function App() {
     }
 
     const handleScroll = () => {
-      const sections = ["home", "about", "skills", "education", "projects", "contact"];
-      for (let section of sections) {
+      const sections = ["home", "about", "skills", "education", "projects", "resume", "contact"];
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+        setActiveSection("contact");
+        return;
+      }
+
+      let current = "home";
+      for (const section of sections) {
         const el = document.getElementById(section);
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top <= 100 && rect.bottom >= 100) {
-            setActiveSection(section);
-            break;
+          if (rect.top <= 220) {
+            current = section;
           }
         }
       }
+      setActiveSection(current);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isResumePage]);
 
@@ -1004,11 +995,12 @@ export default function App() {
           element={
             <main>
               <HeroSlider theme={theme} />
-              <AboutSection theme={theme} />
-              <SkillsSection theme={theme} />
-              <EducationTimeline theme={theme} />
-              <ProjectsSection theme={theme} />
-              <ContactSection theme={theme} />
+              {portfolioData.visibility?.about !== false && <AboutSection theme={theme} />}
+              {portfolioData.visibility?.skills !== false && <SkillsSection theme={theme} />}
+              {portfolioData.visibility?.education !== false && <EducationTimeline theme={theme} />}
+              {portfolioData.visibility?.projects !== false && <ProjectsSection theme={theme} />}
+              {portfolioData.visibility?.resume !== false && <ResumePage theme={theme} />}
+              {portfolioData.visibility?.contact !== false && <ContactSection theme={theme} />}
             </main>
           }
         />
@@ -1045,11 +1037,12 @@ export default function App() {
           element={
             <main>
               <HeroSlider theme={theme} />
-              <AboutSection theme={theme} />
-              <SkillsSection theme={theme} />
-              <EducationTimeline theme={theme} />
-              <ProjectsSection theme={theme} />
-              <ContactSection theme={theme} />
+              {portfolioData.visibility?.about !== false && <AboutSection theme={theme} />}
+              {portfolioData.visibility?.skills !== false && <SkillsSection theme={theme} />}
+              {portfolioData.visibility?.education !== false && <EducationTimeline theme={theme} />}
+              {portfolioData.visibility?.projects !== false && <ProjectsSection theme={theme} />}
+              {portfolioData.visibility?.resume !== false && <ResumePage theme={theme} />}
+              {portfolioData.visibility?.contact !== false && <ContactSection theme={theme} />}
             </main>
           }
         />

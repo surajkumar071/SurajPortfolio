@@ -82,7 +82,7 @@ export default function ResumePage({ theme }) {
   }, []);
 
   return (
-    <section className="relative min-h-screen overflow-hidden px-4 pb-16 pt-32 sm:px-6 lg:px-10">
+    <section id="resume" className="relative scroll-mt-20 overflow-hidden px-4 py-20 sm:px-6 lg:px-10">
       {/* Animated gradients */}
       <div className="pointer-events-none absolute inset-0 -z-10">
         <motion.div
@@ -205,12 +205,12 @@ export default function ResumePage({ theme }) {
           </motion.div>
         )}
 
-        {/* Modern Docked PDF Viewer */}
+        {/* Modern Docked PDF Viewer — A4 natural height, no inner scroll */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.5 }}
-          className={`overflow-hidden rounded-3xl border backdrop-blur-2xl ${
+          className={`mx-auto max-w-4xl overflow-hidden rounded-3xl border backdrop-blur-2xl ${
             isDark
               ? "border-red-900/40 bg-zinc-950/85 shadow-[0_24px_70px_rgba(127,29,29,0.28)]"
               : "border-red-200/80 bg-white/90 shadow-[0_24px_60px_rgba(15,23,42,0.08)]"
@@ -268,10 +268,10 @@ export default function ResumePage({ theme }) {
             </div>
           </div>
 
-          {/* PDF Canvas Area */}
+          {/* PDF Canvas Area — full A4 height without inner vertical scrollbar */}
           <div
             ref={viewerRef}
-            className="relative h-[68vh] overflow-y-auto p-3 sm:h-[75vh] sm:p-6"
+            className="relative overflow-x-auto p-3 sm:p-6"
           >
             {pdfLoading && !pdfError && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 backdrop-blur-sm">
@@ -301,7 +301,7 @@ export default function ResumePage({ theme }) {
                   <Page
                     key={`resume-page-${index + 1}`}
                     pageNumber={index + 1}
-                    width={Math.round(Math.min(pageWidth, 860) * zoomLevel)}
+                    width={Math.round(Math.min(pageWidth, 794) * zoomLevel)}
                     renderAnnotationLayer
                     renderTextLayer
                     className="overflow-hidden rounded-2xl border border-red-500/20 bg-white shadow-2xl"
