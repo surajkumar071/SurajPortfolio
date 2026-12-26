@@ -163,16 +163,17 @@ const Navbar = ({ mobileMenuOpen, setMobileMenuOpen, activeSection, currentPath,
           <motion.a
             href="/"
             whileHover={{ scale: 1.05 }}
-            className="premium-brand group flex items-center gap-3 transition duration-300"
+            className="group flex items-center gap-2.5 bg-transparent p-0 shadow-none transition duration-300"
             aria-label="Suraj Kumar home"
           >
             <img
-              src="/site-logo.png"
-              alt="Suraj logo"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              className="premium-brand-mark h-10 w-10 rounded-full object-cover"
+              src="/site-logo.png?v=3"
+              alt="Suraj Kumar"
+              className="h-9 w-9 rounded-full object-cover"
             />
-            <span className="premium-brand-wordmark bg-gradient-to-r from-red-600 via-rose-500 to-red-300 bg-clip-text text-base font-black leading-none text-transparent sm:text-2xl">Suraj Kumar</span>
+            <span className="bg-gradient-to-r from-red-600 via-rose-500 to-red-300 bg-clip-text text-base font-black leading-none text-transparent sm:text-2xl">
+              Suraj Kumar
+            </span>
           </motion.a>
 
           <div className="hidden gap-2 md:flex">
