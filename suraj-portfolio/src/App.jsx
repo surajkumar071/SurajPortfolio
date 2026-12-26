@@ -163,14 +163,9 @@ const Navbar = ({ mobileMenuOpen, setMobileMenuOpen, activeSection, currentPath,
           <motion.a
             href="/"
             whileHover={{ scale: 1.05 }}
-            className="group flex items-center gap-2.5 bg-transparent p-0 shadow-none transition duration-300"
+            className="group flex items-center bg-transparent p-0 shadow-none transition duration-300"
             aria-label="Suraj Kumar home"
           >
-            <img
-              src="/site-logo.png?v=5"
-              alt="Suraj Kumar"
-              className="h-10 w-10 rounded-xl object-cover shadow-sm"
-            />
             <span className="bg-gradient-to-r from-red-600 via-rose-500 to-red-300 bg-clip-text text-base font-black leading-none text-transparent sm:text-2xl">
               Suraj Kumar
             </span>
