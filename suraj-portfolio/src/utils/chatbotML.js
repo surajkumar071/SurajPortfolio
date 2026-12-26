@@ -54,7 +54,7 @@ const BASE_TRAINING_CORPUS = [
   {
     intent: "about",
     samples: [
-      "who is suraj", "tell me about suraj", "about him", "behaviour", "behavior", "personality", "nature", "why hire suraj", "strengths", "is he good", "introduce",
+      "who is suraj", "tell me about suraj", "about him", "behaviour", "behavior", "personality", "nature", "why hire suraj", "strengths", "introduce",
       "suraj kaun hai", "suraj ke bare me batao", "kaisa ladka hai", "nature kaisa hai", "kya karte hain", "wo kaise hain",
       "सूरज कौन है", "सूरज के बारे में", "स्वभाव", "व्यवहार", "कौन है",
     ],
@@ -62,9 +62,10 @@ const BASE_TRAINING_CORPUS = [
   {
     intent: "education",
     samples: [
-      "education", "college", "degree", "bca", "vgu", "vivekananda global university", "school", "study", "qualification", "certification",
-      "padhai", "kaha padhte ho", "college kaunsi hai", "degree kya hai", "kaha se padhe ho",
-      "पढ़ाई", "कॉलेज", "डिग्री", "शिक्षा", "कहाँ पढ़ते हैं",
+      "education", "college", "degree", "bca", "vgu", "vivekananda global university", "school", "schooling", "study", "studied", "qualification", "certification",
+      "10th", "12th", "matric", "intermediate", "adca", "kyp",
+      "padhai", "kaha padhte ho", "college kaunsi hai", "degree kya hai", "kaha se padhe ho", "10th kaha se", "12th kaha se",
+      "पढ़ाई", "कॉलेज", "डिग्री", "शिक्षा", "कहाँ पढ़ते हैं", "मैट्रिक", "स्कूल",
     ],
   },
   {
@@ -177,14 +178,22 @@ export async function translateText(text, targetLang, sourceLang = "auto") {
 function loadLearnedSamples() {
   try {
     const raw = window.localStorage.getItem(MEMORY_KEY);
-    if (!raw) return { samples: [], positiveHits: {} };
+    if (!raw) return { samples: [], positiveHits: {}, qaPairs: [] };
     const parsed = JSON.parse(raw);
+    const skip = new Set(["affirmative", "appreciation", "greeting", "decline"]);
     return {
-      samples: Array.isArray(parsed.samples) ? parsed.samples : [],
+      samples: Array.isArray(parsed.samples)
+        ? parsed.samples.filter((s) => !skip.has(s.intent) && !/^(ok|okay|yes|no|good|nice|hi|hello)$/i.test(s.text))
+        : [],
       positiveHits: parsed.positiveHits || {},
+      qaPairs: Array.isArray(parsed.qaPairs)
+        ? parsed.qaPairs.filter(
+            (p) => !/(previous answer|prevoius answer|convert karke|covert karke|bola jaye)/i.test(p.answer || "")
+          )
+        : [],
     };
   } catch {
-    return { samples: [], positiveHits: {} };
+    return { samples: [], positiveHits: {}, qaPairs: [] };
   }
 }
 
@@ -291,10 +300,11 @@ const EXPLICIT_RULES = [
   { intent: "resume", pattern: /(\bresume\b|\bcv\b|biodata|bio\s*data|रिज्यूमे|बायोडाटा|सीवी)/i },
   { intent: "skills", pattern: /(\bskill|\btech\b|\bstack\b|\bpython\b|\breact\b|\bcoding\b|स्किल|टेक्नोलॉजी)/i },
   { intent: "projects", pattern: /(\bproject|smartcreationpoint|प्रोजेक्ट)/i },
-  { intent: "education", pattern: /(\beducation\b|\bcollege\b|\bbca\b|\bvgu\b|\bdegree\b|\bschool\b|\bpadhai\b|पढ़ाई|कॉलेज)/i },
+  { intent: "education", pattern: /(\beducation\b|\bcollege\b|\bbca\b|\bvgu\b|\bdegree\b|\bschool|\bmatric\b|\bintermediate\b|\b10th\b|\b12th\b|\badca\b|\bkyp\b|\bpadhai\b|\bstudied\b|\buniversity\b|\blocation\b|\bmap\b|\baddress\b|\bwebsite\b|khrist\s*raja|sns\s*college|vivekananda|पढ़ाई|कॉलेज|स्कूल|मैट्रिक|लोकेशन|वेबसाइट)/i },
   { intent: "about", pattern: /(behaviour|behavior|personality|\bnature\b|who is suraj|suraj kaun|bare me|baare me|स्वभाव|व्यवहार)/i },
   { intent: "contact_general", pattern: /(\bcontact\b|\bconnect\b|\bhire\b|\bbaat\b|\bsampark\b|संपर्क|बात करनी)/i },
   { intent: "affirmative", pattern: /^(yes|yeah|yep|yup|haan|ha|ji|ok|okay|sure|please|next|more|aur|agla|हाँ|जी|अगला)\b/i },
+  { intent: "appreciation", pattern: /^(good|nice|great|awesome|amazing|cool|wow|perfect|superb|excellent|badhiya|badiya|mast|shandaar|zabardast|bahut\s+acha|bahut\s+badhiya|thanks|thank\s+you|thnx|ty|shukriya|dhanyavaad|बहुत\s+अच्छा|बढ़िया|मस्त|शानदार|धन्यवाद|शुक्रिया)[!.\s]*$/i },
   { intent: "greeting", pattern: /^(hi|hii+|hello|hey|namaste|namaskar|pranam|hola|hlo|good\s*(morning|afternoon|evening|night)|नमस्ते|नमस्कार|हेलो|हाय)\b/i },
 ];
 
@@ -332,8 +342,9 @@ export function classifyMessage(text) {
  */
 export function learnFromInteraction(query, intent, isPositive = true) {
   if (!query || !intent || intent === "fallback") return;
+  if (["affirmative", "appreciation", "greeting", "decline"].includes(intent)) return;
   const cleaned = query.trim().toLowerCase();
-  if (cleaned.length < 2) return;
+  if (cleaned.length < 2 || /^(ok|okay|yes|no|good|nice|hi|hello)$/i.test(cleaned)) return;
 
   if (isPositive) {
     cachedMemory.samples = cachedMemory.samples.filter((s) => s.text !== cleaned);
@@ -349,5 +360,134 @@ export function learnFromInteraction(query, intent, isPositive = true) {
 }
 
 export function getLearnedCount() {
-  return cachedMemory.samples.length;
+  return cachedMemory.samples.length + (cachedMemory.qaPairs?.length || 0);
+}
+
+export function getTrainingProgress(hasGitHubSync = false) {
+  const base = 65;
+  const ghBonus = hasGitHubSync ? 15 : 0;
+  const learnedBonus = Math.min(
+    19,
+    cachedMemory.samples.length * 1.2 +
+      (cachedMemory.qaPairs?.length || 0) * 3 +
+      Object.values(cachedMemory.positiveHits || {}).reduce((a, b) => a + b, 0) * 0.5
+  );
+  return Math.min(99, Math.round(base + ghBonus + learnedBonus));
+}
+
+// ============ CUSTOM Q&A + AUTO-TRAINED KNOWLEDGE BASE ============
+let dynamicKB = [];
+
+function buildKBVector(text) {
+  const tokens = tokenize(text);
+  const tf = new Map();
+  for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
+  let normSq = 0;
+  for (const v of tf.values()) normSq += v * v;
+  return { tf, norm: Math.sqrt(normSq) || 1 };
+}
+
+export function teachCustomQA(question, answer) {
+  const q = String(question || "").trim();
+  const a = String(answer || "").trim();
+  if (!q || !a) return;
+
+  // If user typed a meta-instruction (e.g. "previous answer ko english me convert karo"), map it to intent instead of parroting
+  if (/(previous\s+answer|prevoius\s+answer|convert|translate|english\s+me|hindi\s+me)/i.test(a) && /(bola\s+jaye|karna\s+hai|dena\s+hai)/i.test(a)) {
+    learnFromInteraction(q, "translate_previous", true);
+    return;
+  }
+
+  const existing = Array.isArray(cachedMemory.qaPairs) ? cachedMemory.qaPairs : [];
+  const filtered = existing.filter((item) => item.question.toLowerCase() !== q.toLowerCase());
+  cachedMemory.qaPairs = [...filtered.slice(-99), { question: q, answer: a }];
+  saveLearnedSamples(cachedMemory);
+}
+
+export function trainKnowledgeBase(portfolioData, ghData = null) {
+  const docs = [];
+
+  // 1. Train from portfolioData.json
+  if (portfolioData?.about?.paragraphs) {
+    docs.push({
+      question: "about suraj bio background experience",
+      answer: portfolioData.about.paragraphs.join(" "),
+      source: "portfolio",
+    });
+  }
+  for (const proj of portfolioData?.projects || []) {
+    docs.push({
+      question: `${proj.title} project ${(proj.tags || []).join(" ")} ${proj.description}`,
+      answer: `${proj.title}: ${proj.description} (Built with ${(proj.tags || []).join(", ")}) — Live: ${proj.live}`,
+      source: "project",
+    });
+  }
+  for (const edu of portfolioData?.education || []) {
+    docs.push({
+      question: `${edu.title} ${edu.institution} ${edu.period} education school college`,
+      answer: `${edu.title} (${edu.period}) at ${edu.institution}. ${edu.description || ""}`,
+      source: "education",
+    });
+  }
+
+  // 2. Train from live GitHub repos & profile
+  if (ghData?.repos?.length) {
+    for (const repo of ghData.repos) {
+      docs.push({
+        question: `${repo.name} github repository ${repo.language || ""} ${repo.description || ""}`,
+        answer: `On GitHub, Suraj built "${repo.name}"${repo.language ? ` using ${repo.language}` : ""}${repo.description ? ` — ${repo.description}` : ""}.`,
+        source: "github",
+      });
+    }
+  }
+
+  dynamicKB = docs.map((d) => ({ ...d, ...buildKBVector(d.question) }));
+}
+
+export function searchKnowledgeBase(query) {
+  const qVec = buildKBVector(query);
+  if (!qVec.tf.size) return null;
+
+  const customPairs = (Array.isArray(cachedMemory.qaPairs) ? cachedMemory.qaPairs : []).map((p) => ({
+    ...p,
+    source: "custom",
+    ...buildKBVector(p.question),
+  }));
+
+  // Search user-taught custom Q&A first (lower threshold), then auto-trained KB
+  let bestCustom = null;
+  let bestCustomScore = 0;
+  for (const doc of customPairs) {
+    let dot = 0;
+    for (const [k, w] of qVec.tf.entries()) {
+      if (doc.tf.has(k)) dot += w * doc.tf.get(k);
+    }
+    const score = dot / (qVec.norm * doc.norm);
+    if (score > bestCustomScore) {
+      bestCustomScore = score;
+      bestCustom = doc;
+    }
+  }
+  if (bestCustom && bestCustomScore >= 0.45) {
+    return { answer: bestCustom.answer, score: bestCustomScore, source: "custom" };
+  }
+
+  let bestKB = null;
+  let bestKBScore = 0;
+  for (const doc of dynamicKB) {
+    let dot = 0;
+    for (const [k, w] of qVec.tf.entries()) {
+      if (doc.tf.has(k)) dot += w * doc.tf.get(k);
+    }
+    const score = dot / (qVec.norm * doc.norm);
+    if (score > bestKBScore) {
+      bestKBScore = score;
+      bestKB = doc;
+    }
+  }
+  if (bestKB && bestKBScore >= 0.28) {
+    return { answer: bestKB.answer, score: bestKBScore, source: bestKB.source };
+  }
+
+  return null;
 }

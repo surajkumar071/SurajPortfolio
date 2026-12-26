@@ -15,10 +15,22 @@ import {
   FaShieldAlt,
   FaCloudUploadAlt,
   FaCheck,
+  FaGlobe,
+  FaMapMarkerAlt,
 } from "react-icons/fa";
 import { FaXTwitter, FaInstagram } from "react-icons/fa6";
 import portfolioData from "../data/portfolioData.json";
-import { classifyMessage, learnFromInteraction, getLearnedCount, detectLanguage, translateText } from "../utils/chatbotML";
+import {
+  classifyMessage,
+  learnFromInteraction,
+  getLearnedCount,
+  detectLanguage,
+  translateText,
+  teachCustomQA,
+  trainKnowledgeBase,
+  searchKnowledgeBase,
+  getTrainingProgress,
+} from "../utils/chatbotML";
 import { ADMIN_TOKEN_KEY, isLikelyAdminCommand, parseAdminCommand } from "../utils/anyaAdmin";
 import { PUBLIC_DIR_PATH, fetchLatestPortfolioData, fileToBase64, publishToGitHub } from "../utils/githubSync";
 
@@ -62,6 +74,7 @@ function ChatBot() {
   const [contactCursor, setContactCursor] = useState(0);
   const [ghStats, setGhStats] = useState(null);
   const [learnedCount, setLearnedCount] = useState(() => getLearnedCount());
+  const [teachInputs, setTeachInputs] = useState({});
   const [adminBusy, setAdminBusy] = useState(false);
   const [hasAdminToken, setHasAdminToken] = useState(() => {
     try {
@@ -82,7 +95,8 @@ function ChatBot() {
   ]);
 
   const variantRef = useRef({});
-  const lastOfferRef = useRef("contact");
+  const lastOfferRef = useRef(null);
+  const lastEduRef = useRef(null);
   const sharedTopicsRef = useRef(new Set());
   const widgetRef = useRef(null);
   const bodyRef = useRef(null);
@@ -120,6 +134,10 @@ function ChatBot() {
   };
 
   useEffect(() => {
+    trainKnowledgeBase(portfolioData, null);
+  }, []);
+
+  useEffect(() => {
     if (!isOpen || ghStats) return undefined;
     let cancelled = false;
 
@@ -127,12 +145,14 @@ function ChatBot() {
       try {
         const [userRes, reposRes] = await Promise.all([
           fetch("https://api.github.com/users/surajkumar071"),
-          fetch("https://api.github.com/users/surajkumar071/repos?sort=updated&per_page=8"),
+          fetch("https://api.github.com/users/surajkumar071/repos?sort=updated&per_page=15"),
         ]);
         if (!userRes.ok || !reposRes.ok) return;
         const user = await userRes.json();
         const repos = await reposRes.json();
         if (cancelled) return;
+
+        trainKnowledgeBase(portfolioData, { user, repos });
 
         const languages = Array.from(
           new Set(repos.map((r) => r.language).filter(Boolean))
@@ -186,6 +206,15 @@ function ChatBot() {
       date: "May 2026",
     };
 
+    const kbHit = !forcedIntent ? searchKnowledgeBase(rawText) : null;
+    if (kbHit && kbHit.source === "custom") {
+      return {
+        intent: "custom_qa",
+        query: rawText,
+        text: kbHit.answer,
+      };
+    }
+
     const predicted = forcedIntent
       ? { intent: forcedIntent, confidence: 1 }
       : classifyMessage(rawText);
@@ -200,7 +229,7 @@ function ChatBot() {
 
     if (intent === "decline") {
       sharedTopicsRef.current.add("resume");
-      setNextOffer("contact");
+      lastOfferRef.current = null;
       return {
         intent,
         query: rawText,
@@ -215,7 +244,15 @@ function ChatBot() {
     }
 
     if (intent === "self_intro") {
-      lastOfferRef.current = "resume";
+      if (kbHit) {
+      return {
+        intent: "kb_match",
+        query: rawText,
+        text: kbHit.answer,
+      };
+    }
+
+    lastOfferRef.current = null;
       return {
         intent,
         query: rawText,
@@ -235,7 +272,7 @@ function ChatBot() {
     }
 
     if (intent === "greeting") {
-      lastOfferRef.current = "resume";
+      lastOfferRef.current = null;
       return {
         intent,
         query: rawText,
@@ -255,6 +292,17 @@ function ChatBot() {
     }
 
     if (intent === "affirmative") {
+      if (!lastOfferRef.current) {
+        return {
+          intent: "appreciation",
+          query: rawText,
+          text: byLang(
+            `Got it! 😊 Let me know if you'd like to know anything else about Suraj.`,
+            `Samajh gayi! 😊 Kuch aur jaanna ho to zaroor puchein.`,
+            `समझ गई! 😊 कुछ और जानना हो तो ज़रूर पूछें।`
+          ),
+        };
+      }
       if (lastOfferRef.current === "resume") {
         sharedTopicsRef.current.add("resume");
         setNextOffer("contact");
@@ -442,36 +490,135 @@ function ChatBot() {
     }
 
     if (intent === "education") {
-      lastOfferRef.current = "resume";
+      sharedTopicsRef.current.add("education");
+      lastOfferRef.current = null;
+      const lowerQ = rawText.toLowerCase();
+      const eduList = portfolioData.education || [];
+
+      let targetEdu = null;
+      if (/(10th|matric|school|khrist)/i.test(lowerQ) && eduList[0]) {
+        targetEdu = eduList[0];
+      } else if (/(12th|inter|intermediate|sns)/i.test(lowerQ) && eduList[1]) {
+        targetEdu = eduList[1];
+      } else if (/(adca|kyp|diploma|certif)/i.test(lowerQ) && eduList[2]) {
+        targetEdu = eduList[2];
+      } else if (/(bca|vgu|college|university|vivekananda)/i.test(lowerQ) && eduList[3]) {
+        targetEdu = eduList[3];
+      } else if (/(location|map|address|website|site|link|detail|details|more|aur\s+batao|about\s+it|kaisa)/i.test(lowerQ)) {
+        targetEdu = lastEduRef.current || eduList[3] || eduList[0];
+      }
+
+      const wantsDetails = /(detail|details|more|about\s+it|kaisa|kaisi|describe|explain|aur\s+batao|vishesh|special)/i.test(lowerQ);
+      const wantsWebsite = /(website|site|web\s*address|url|link|वेबसाइट)/i.test(lowerQ);
+      const wantsLocation = /(location|map|maps|address|लोकेशन)/i.test(lowerQ);
+
+      if (targetEdu) {
+        lastEduRef.current = targetEdu;
+        const cleanTitle = targetEdu.title.replace(/^\d+-?\s*/, "");
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(targetEdu.institution)}`;
+        const hasWebsite = Boolean(targetEdu.website && targetEdu.website !== "#");
+
+        const isKRSchool = /khrist\s*raja/i.test(targetEdu.institution);
+        const alumniNote = isKRSchool
+          ? byLang(
+              " Notably, acclaimed actor Manoj Bajpayee is also an alumnus of K.R. High School, Bettiah (completed his schooling there in the mid-1980s).",
+              " Khaas baat ye hai ki famous Bollywood actor Manoj Bajpayee bhi isi K.R. High School, Bettiah se padhkar nikle hain (mid-1980s me)!",
+              " खास बात यह है कि प्रसिद्ध अभिनेता मनोज बाजपेयी भी इसी के.आर. हाई स्कूल, बेतिया के पूर्व छात्र रहे हैं (1980 के दशक में)!"
+            )
+          : "";
+
+        if (!wantsWebsite && !wantsLocation) {
+          if (wantsDetails) {
+            return {
+              intent,
+              query: rawText,
+              fetchEduUrl: hasWebsite ? targetEdu.website : null,
+              eduContext: { ...targetEdu, cleanTitle },
+              text: byLang(
+                `${targetEdu.institution} (${targetEdu.period}) played a key role in Suraj's ${cleanTitle} journey.${alumniNote} ${targetEdu.description || ""}`,
+                `${targetEdu.institution} (${targetEdu.period}) ne Suraj ke ${cleanTitle} safar me ek strong foundation banayi!${alumniNote} ${targetEdu.description || ""}`,
+                `${targetEdu.institution} (${targetEdu.period}) ने सूरज की ${cleanTitle} यात्रा में मजबूत नींव रखी।${alumniNote} ${targetEdu.description || ""}`
+              ),
+            };
+          }
+          return {
+            intent,
+            query: rawText,
+            text: byLang(
+              `Suraj completed his ${cleanTitle} (${targetEdu.period}) from ${targetEdu.institution}.${alumniNote}`,
+              `Suraj ne apni ${cleanTitle} (${targetEdu.period}) ${targetEdu.institution} se complete ki hai!${alumniNote}`,
+              `सूरज ने अपनी ${cleanTitle} (${targetEdu.period}) ${targetEdu.institution} से पूरी की है।${alumniNote}`
+            ),
+          };
+        }
+
+        return {
+          intent,
+          query: rawText,
+          text: byLang(
+            `Here is the ${wantsWebsite && wantsLocation ? "website & location" : wantsWebsite ? "official website" : "Google Maps location"} for ${targetEdu.institution}:`,
+            `Ye rahi ${targetEdu.institution} ki ${wantsWebsite && wantsLocation ? "website aur location" : wantsWebsite ? "official website" : "Google Maps location"}:`,
+            `यह रही ${targetEdu.institution} की ${wantsWebsite && wantsLocation ? "वेबसाइट और लोकेशन" : wantsWebsite ? "वेबसाइट" : "लोकेशन"}:`
+          ),
+          educationCard: {
+            title: cleanTitle,
+            institution: targetEdu.institution,
+            period: targetEdu.period,
+            website: wantsWebsite && hasWebsite ? targetEdu.website : null,
+            mapUrl: wantsLocation ? mapUrl : null,
+          },
+        };
+      }
+
+      const vgu = eduList[3] || eduList[0];
+      lastEduRef.current = vgu;
       return {
         intent,
         query: rawText,
         text: pickNext(`education_${lang}`, [
           byLang(
-            `Suraj is pursuing his Bachelor of Computer Application (BCA) at Vivekananda Global University (2024–Present), alongside his ADCA & KYP certifications. Want to view his resume?`,
-            `Suraj abhi Vivekananda Global University se BCA (2024–Present) kar rahe hain, aur unke paas ADCA & KYP certification bhi hai. Kya resume dekhna chahenge?`,
-            `सूरज अभी विवेकानंद ग्लोबल यूनिवर्सिटी से BCA (2024–वर्तमान) कर रहे हैं। क्या आप उनका रिज्यूमे देखना चाहेंगे?`
+            `Suraj is pursuing his Bachelor of Computer Application (BCA) at Vivekananda Global University (2024–Present), after Matric from Khrist Raja Senior Secondary School, Intermediate from SNS College, and ADCA & KYP.`,
+            `Suraj abhi Vivekananda Global University se BCA (2024–Present) kar rahe hain — isse pehle unhone 10th Khrist Raja School (Bettiah) aur 12th SNS College (Motihari) se kiya hai.`,
+            `सूरज अभी विवेकानंद ग्लोबल यूनिवर्सिटी से BCA (2024–वर्तमान) कर रहे हैं, और उन्होंने 10वीं ख्रिस्त राजा स्कूल व 12वीं SNS कॉलेज से की है।`
           ),
         ]),
       };
     }
 
     if (intent === "appreciation") {
-      lastOfferRef.current = "contact";
+      lastOfferRef.current = null;
+      // Auto-reinforce the previous bot answer when user says "good", "nice", "thanks", etc.
+      const lastBot = [...messages].reverse().find((m) => m.sender === "bot" && m.query && m.intent && m.intent !== "fallback");
+      if (lastBot) {
+        learnFromInteraction(lastBot.query, lastBot.intent, true);
+      }
       return {
         intent,
         query: rawText,
         text: pickNext(`appreciation_${lang}`, [
           byLang(
-            `Thank you so much! 😊 Suraj puts a lot of care into crafting smooth, high-performance experiences. Would you like to connect with him?`,
-            `Bahut shukriya! 😊 Suraj har project ko dil se aur modern tarike se banate hain. Kya aap unse judna chahenge?`,
-            `बहुत धन्यवाद! 😊 सूरज हर प्रोजेक्ट को बहुत लगन से बनाते हैं। क्या आप उनसे जुड़ना चाहेंगे?`
+            `Thank you! 😊 Glad that helped — feel free to ask anything else!`,
+            `Shukriya! 😊 Khushi hui ki jawab pasand aaya — koi aur sawal ho to zaroor puchein!`,
+            `धन्यवाद! 😊 खुशी हुई कि यह मददगार रहा — कोई और सवाल हो तो ज़रूर पूछें!`
+          ),
+          byLang(
+            `You're welcome! ✨ Always here if you need more info about Suraj.`,
+            `Aapka swagat hai! ✨ Suraj ke baare me kuch aur jaanna ho to bataiye.`,
+            `आपका स्वागत है! ✨ सूरज के बारे में कुछ और जानना हो तो बताएं।`
           ),
         ]),
       };
     }
 
-    lastOfferRef.current = "resume";
+    if (kbHit) {
+      return {
+        intent: "kb_match",
+        query: rawText,
+        text: kbHit.answer,
+      };
+    }
+
+    lastOfferRef.current = null;
     return {
       intent: "fallback",
       query: rawText,
@@ -692,12 +839,77 @@ function ChatBot() {
 
     const lang = detectLanguage(trimmed);
 
+    // Previous-answer language conversion ("give me in english", "hindi me batao", "in hinglish")
+    const langSwitchMatch = trimmed.match(
+      /^(?:(?:give|tell|say|convert|translate|write|show|batao|bhejo|likho)\s+(?:me\s+|it\s+|this\s+|previous\s+answer\s+)?)?(?:in|me|mein|to)\s+(english|hindi|hinglish|spanish|french|bengali|marathi|tamil|arabic)\b/i
+    ) || trimmed.match(/^(english|hindi|hinglish)\s+(?:me|mein)\s*(?:batao|do|likho|chahiye)?$/i);
+
+    if (langSwitchMatch) {
+      const targetRaw = langSwitchMatch[1].toLowerCase();
+      const targetCode =
+        targetRaw === "english"
+          ? "en"
+          : targetRaw === "hindi"
+            ? "hi"
+            : targetRaw === "hinglish"
+              ? "hinglish"
+              : targetRaw.slice(0, 2);
+
+      const lastBot = [...messages]
+        .reverse()
+        .find((m) => m.sender === "bot" && m.text && m.id !== "welcome");
+
+      if (lastBot) {
+        if (lastBot.query && lastBot.intent && ["en", "hi", "hinglish"].includes(targetCode)) {
+          const converted = buildBotReply(lastBot.query, targetCode, lastBot.intent);
+          setMessages((prev) => [...prev, { id: `b-${Date.now() + 1}`, sender: "bot", ...converted }]);
+          return;
+        }
+        setIsReplying(true);
+        try {
+          const { text: translated } = await translateText(lastBot.text, targetCode === "hinglish" ? "hi" : targetCode, "auto");
+          setMessages((prev) => [
+            ...prev,
+            { id: `b-${Date.now() + 1}`, sender: "bot", text: translated, query: lastBot.query, intent: lastBot.intent },
+          ]);
+        } catch {
+          setMessages((prev) => [...prev, { id: `b-${Date.now() + 1}`, sender: "bot", text: lastBot.text }]);
+        } finally {
+          setIsReplying(false);
+        }
+        return;
+      }
+    }
+
     // Native fast path for English, Hinglish, and Hindi
     if (lang === "en" || lang === "hinglish" || lang === "hi") {
-      // If ASCII text didn't match Hinglish/English strongly, still check auto-detect for Spanish/French/etc.
       const { confidence } = classifyMessage(trimmed);
       if (lang !== "en" || confidence >= 0.25) {
-        const reply = buildBotReply(trimmed, lang);
+        // If user asked for more details about a school/college, enrich from /api/edu-info if available
+        const isEduDetailFollowUp =
+          lastEduRef.current &&
+          /\b(detail|details|more|aur\s+batao|kaisa|about\s+it|explain)\b/i.test(trimmed) &&
+          !/\b(project|skill|resume|suraj|anya)\b/i.test(trimmed);
+        const reply = buildBotReply(trimmed, lang, isEduDetailFollowUp ? "education" : null);
+
+        if (reply.fetchEduUrl) {
+          setIsReplying(true);
+          try {
+            const r = await fetch(`/api/edu-info?url=${encodeURIComponent(reply.fetchEduUrl)}`);
+            if (r.ok) {
+              const info = await r.json();
+              if (info?.ok && (info.description || info.title)) {
+                const siteNote = info.description || info.title;
+                reply.text = `${reply.text} (${siteNote})`;
+              }
+            }
+          } catch {
+            // Keep graceful portfolioData-based positive summary
+          } finally {
+            setIsReplying(false);
+          }
+        }
+
         setMessages((prev) => [...prev, { id: `b-${Date.now() + 1}`, sender: "bot", ...reply }]);
         return;
       }
@@ -750,13 +962,34 @@ function ChatBot() {
               {/* Compact Header */}
               <div className="flex items-center justify-between border-b border-rose-200/60 bg-gradient-to-r from-rose-50 via-white to-rose-50/70 px-3.5 py-2.5 dark:border-rose-900/40 dark:from-rose-950/70 dark:via-zinc-950 dark:to-black">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-rose-300/50 bg-rose-100/60 dark:border-rose-500/30 dark:bg-rose-950/60">
-                    <img src="/chatbot-avatar.png?v=3" alt="AI Assistant" className="h-9 w-9 object-cover object-top" />
+                  <div className="relative flex h-11 w-11 shrink-0 items-end justify-center">
+                    {/* Back 3D Beveled Squircle Frame (smaller than character so head pops out!) */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 h-9 w-9 rounded-2xl bg-gradient-to-br from-rose-400/85 via-pink-500/45 to-amber-200/80 p-[1.5px] shadow-[0_8px_18px_rgba(225,29,72,0.42)]"
+                    >
+                      <span className="block h-full w-full rounded-[calc(1rem-1.5px)] bg-gradient-to-b from-rose-950/95 via-zinc-900 to-black shadow-[inset_0_2px_5px_rgba(255,255,255,0.22),inset_0_-5px_8px_rgba(0,0,0,0.8)]" />
+                    </span>
+
+                    {/* Character taller than frame — clipped only at bottom edge so head/headphones pop out in 3D */}
+                    <span className="relative z-10 flex h-12 w-11 items-end justify-center overflow-hidden rounded-b-2xl">
+                      <img
+                        src="/anya-header-avatar.png?v=2"
+                        alt="Anya"
+                        className="h-11 w-11 max-w-none translate-y-0.5 object-contain object-bottom"
+                      />
+                    </span>
+
+                    {/* Front Lower Rim Arc over waist for 3D emerging depth */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 z-20 h-4 w-9 rounded-b-2xl border-x-[1.5px] border-b-[1.5px] border-rose-300/85"
+                    />
                   </div>
                   <div>
                     <p className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">Anya</p>
                     <p className="text-[11px] font-medium text-rose-600 dark:text-rose-300/90">
-                      Suraj&apos;s Personal Assistant{ghStats ? ` • ${ghStats.publicRepos} Repos` : ""}
+                      Suraj&apos;s Personal Assistant • {getTrainingProgress(Boolean(ghStats))}% Trained
                       {hasAdminToken ? " • Admin" : ""}
                     </p>
                   </div>
@@ -776,14 +1009,27 @@ function ChatBot() {
               <div ref={bodyRef} className="max-h-64 space-y-2.5 overflow-y-auto p-3.5">
                 {messages.map((msg) => (
                   <div key={msg.id} className={`flex flex-col ${msg.sender === "user" ? "items-end" : "items-start"}`}>
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
-                        msg.sender === "user"
-                          ? "bg-gradient-to-r from-red-600 to-rose-500 text-white"
-                          : "border border-rose-200/60 bg-rose-50/75 text-slate-800 dark:border-rose-900/40 dark:bg-rose-950/35 dark:text-rose-100"
-                      }`}
-                    >
-                      {msg.text}
+                    <div className={`flex max-w-[92%] items-end gap-1.5 ${msg.sender === "user" ? "flex-row-reverse" : "flex-row"}`}>
+                      {msg.sender === "bot" && (
+                        <span className="flex h-6 w-6 shrink-0 items-end justify-center overflow-hidden rounded-full bg-gradient-to-tr from-rose-500/80 via-pink-400/60 to-amber-200/70 p-[1px] shadow-sm">
+                          <span className="flex h-full w-full items-end justify-center overflow-hidden rounded-full bg-gradient-to-b from-rose-950 to-black">
+                            <img
+                              src="/anya-header-avatar.png?v=2"
+                              alt="Anya"
+                              className="h-5.5 w-5.5 object-contain object-bottom"
+                            />
+                          </span>
+                        </span>
+                      )}
+                      <div
+                        className={`rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                          msg.sender === "user"
+                            ? "bg-gradient-to-r from-red-600 to-rose-500 text-white"
+                            : "border border-rose-200/60 bg-rose-50/75 text-slate-800 dark:border-rose-900/40 dark:bg-rose-950/35 dark:text-rose-100"
+                        }`}
+                      >
+                        {msg.text}
+                      </div>
                     </div>
 
                     {msg.contact && (
@@ -801,6 +1047,39 @@ function ChatBot() {
                           <p className="truncate text-[11px] text-slate-500 dark:text-gray-400">{msg.contact.value}</p>
                         </div>
                       </a>
+                    )}
+
+                    {msg.educationCard && (
+                      <div className="mt-1.5 w-[88%] space-y-2 rounded-2xl border border-rose-300/60 bg-white p-2.5 text-xs shadow-sm dark:border-rose-700/40 dark:bg-zinc-900">
+                        <div>
+                          <p className="font-bold text-slate-900 dark:text-white">{msg.educationCard.title}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-gray-400">
+                            {msg.educationCard.institution} • {msg.educationCard.period}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          {msg.educationCard.website && (
+                            <a
+                              href={msg.educationCard.website}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                            >
+                              <FaGlobe size={10} /> Website
+                            </a>
+                          )}
+                          {msg.educationCard.mapUrl && (
+                            <a
+                              href={msg.educationCard.mapUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-300/60 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 dark:border-rose-700/50 dark:text-rose-300"
+                            >
+                              <FaMapMarkerAlt size={10} /> Maps Location
+                            </a>
+                          )}
+                        </div>
+                      </div>
                     )}
 
                     {msg.resume && (
@@ -949,38 +1228,44 @@ function ChatBot() {
                       </span>
                     )}
                     {msg.disliked && (
-                      <div className="mt-1.5 flex flex-wrap gap-1 px-1">
-                        <span className="w-full text-[10px] text-rose-400">
-                          Teach Anya what you meant:
-                        </span>
-                        {[
-                          { label: "Skills", intent: "skills" },
-                          { label: "Projects", intent: "projects" },
-                          { label: "Resume", intent: "resume" },
-                          { label: "About Suraj", intent: "about" },
-                          { label: "Contact", intent: "contact_general" },
-                          { label: "About Anya", intent: "self_intro" },
-                        ].map((opt) => (
-                          <button
-                            key={opt.intent}
-                            type="button"
-                            onClick={() => {
-                              learnFromInteraction(msg.query, opt.intent, true);
-                              setLearnedCount(getLearnedCount());
-                              const corrected = buildBotReply(msg.query, null, opt.intent);
-                              setMessages((prev) => [
-                                ...prev.map((m) =>
-                                  m.id === msg.id ? { ...m, disliked: false, liked: true } : m
-                                ),
-                                { id: `b-${Date.now()}`, sender: "bot", ...corrected },
-                              ]);
-                            }}
-                            className="rounded-full border border-rose-300/60 bg-rose-50/70 px-2 py-0.5 text-[10px] font-semibold text-rose-600 transition hover:bg-rose-600 hover:text-white dark:border-rose-700/50 dark:bg-rose-950/40 dark:text-rose-300"
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const customAns = (teachInputs[msg.id] || "").trim();
+                          if (!customAns) return;
+                          teachCustomQA(msg.query, customAns);
+                          setLearnedCount(getLearnedCount());
+                          setTeachInputs((prev) => ({ ...prev, [msg.id]: "" }));
+                          setMessages((prev) => [
+                            ...prev.map((m) =>
+                              m.id === msg.id ? { ...m, disliked: false, liked: true } : m
+                            ),
+                            {
+                              id: `b-${Date.now()}`,
+                              sender: "bot",
+                              text: `Got it! 🧠 I've learned this permanently: "${customAns}"`,
+                            },
+                          ]);
+                        }}
+                        className="mt-1.5 flex w-[88%] items-center gap-1.5 rounded-xl border border-rose-300/60 bg-white px-2.5 py-1.5 dark:border-rose-700/50 dark:bg-zinc-900"
+                      >
+                        <input
+                          type="text"
+                          value={teachInputs[msg.id] || ""}
+                          onChange={(e) =>
+                            setTeachInputs((prev) => ({ ...prev, [msg.id]: e.target.value }))
+                          }
+                          placeholder="Type the right answer to teach Anya..."
+                          style={{ backgroundColor: "transparent" }}
+                          className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-gray-400"
+                        />
+                        <button
+                          type="submit"
+                          className="shrink-0 rounded-lg bg-gradient-to-r from-red-600 to-rose-500 px-2.5 py-1 text-[10px] font-bold text-white"
+                        >
+                          Teach
+                        </button>
+                      </form>
                     )}
                   </div>
                 ))}
