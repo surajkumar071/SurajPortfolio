@@ -187,9 +187,12 @@ function loadLearnedSamples() {
         : [],
       positiveHits: parsed.positiveHits || {},
       qaPairs: Array.isArray(parsed.qaPairs)
-        ? parsed.qaPairs.filter(
-            (p) => !/(previous answer|prevoius answer|convert karke|covert karke|bola jaye)/i.test(p.answer || "")
-          )
+        ? parsed.qaPairs
+            .filter(
+              (p) =>
+                !/(previous answer|prevoius answer|convert karke|covert karke|bola jaye)/i.test(p.answer || "")
+            )
+            .map((p) => ({ ...p, answer: extractTaughtAnswer(p.answer) }))
         : [],
     };
   } catch {
@@ -290,7 +293,7 @@ function getMergedCorpus() {
 let model = buildTFIDFModel(getMergedCorpus());
 
 const EXPLICIT_RULES = [
-  { intent: "self_intro", pattern: /(how are you|who are you|about yourself|tell me about you|who is anya|\banya\b|kaise ho|kaisi ho|kaise hain|kya haal|kya hal|tum kaun|aap kaun|apne bare|apne baare|कैसे हो|कैसी हो|तुम कौन|अपने बारे|अन्या)/i },
+  { intent: "self_intro", pattern: /(how are you|who are you|about yourself|tell me about you|who is anya|what is your name|what's your name|\byour name\b|\banya\b|kaise ho|kaisi ho|kaise hain|kya haal|kya hal|tum kaun|aap kaun|apne bare|apne baare|tumhara naam|tumhara name|कैसे हो|कैसी हो|तुम कौन|अपने बारे|अन्या|तुम्हारा नाम)/i },
   { intent: "contact_github", pattern: /(github|गिटहब|\brepo\b|\brepos\b)/i },
   { intent: "contact_linkedin", pattern: /(linkedin|लिंक्डइन)/i },
   { intent: "contact_instagram", pattern: /(instagram|\binsta\b|\big\b|इंस्टाग्राम)/i },
@@ -387,20 +390,39 @@ function buildKBVector(text) {
   return { tf, norm: Math.sqrt(normSq) || 1 };
 }
 
+function extractTaughtAnswer(raw) {
+  const s = String(raw || "").trim();
+  // Strip Hinglish/English instruction wrappers like:
+  // "Agar koi ... puche to unko reply karna hai ki <ACTUAL>"
+  // "If someone asks ... tell them <ACTUAL>"
+  const hinglishKi = s.match(
+    /(?:agar|if)\s+.*?\b(?:reply|answer|bolo|bolna|kahna|batao|batana|say|tell)\b.*?\b(?:ki|that|:)\s+(.+)$/i
+  );
+  if (hinglishKi?.[1]) return hinglishKi[1].replace(/^["']|["']$/g, "").trim();
+
+  const simplePrefix = s.match(
+    /^(?:reply|answer|bolo|bolna|say|tell\s+them)\s+(?:karna\s+hai\s+)?(?:ki|that|:)\s+(.+)$/i
+  );
+  if (simplePrefix?.[1]) return simplePrefix[1].replace(/^["']|["']$/g, "").trim();
+
+  return s;
+}
+
 export function teachCustomQA(question, answer) {
   const q = String(question || "").trim();
-  const a = String(answer || "").trim();
-  if (!q || !a) return;
+  const rawA = String(answer || "").trim();
+  if (!q || !rawA) return;
 
   // If user typed a meta-instruction (e.g. "previous answer ko english me convert karo"), map it to intent instead of parroting
-  if (/(previous\s+answer|prevoius\s+answer|convert|translate|english\s+me|hindi\s+me)/i.test(a) && /(bola\s+jaye|karna\s+hai|dena\s+hai)/i.test(a)) {
+  if (/(previous\s+answer|prevoius\s+answer|convert|translate|english\s+me|hindi\s+me)/i.test(rawA) && /(bola\s+jaye|karna\s+hai|dena\s+hai)/i.test(rawA)) {
     learnFromInteraction(q, "translate_previous", true);
     return;
   }
 
+  const cleanA = extractTaughtAnswer(rawA);
   const existing = Array.isArray(cachedMemory.qaPairs) ? cachedMemory.qaPairs : [];
   const filtered = existing.filter((item) => item.question.toLowerCase() !== q.toLowerCase());
-  cachedMemory.qaPairs = [...filtered.slice(-99), { question: q, answer: a }];
+  cachedMemory.qaPairs = [...filtered.slice(-99), { question: q, answer: cleanA }];
   saveLearnedSamples(cachedMemory);
 }
 
