@@ -167,9 +167,9 @@ const Navbar = ({ mobileMenuOpen, setMobileMenuOpen, activeSection, currentPath,
             aria-label="Suraj Kumar home"
           >
             <img
-              src="/site-logo.png?v=3"
+              src="/site-logo.png?v=4"
               alt="Suraj Kumar"
-              className="h-9 w-9 rounded-full object-cover"
+              className="h-10 w-auto object-contain"
             />
             <span className="bg-gradient-to-r from-red-600 via-rose-500 to-red-300 bg-clip-text text-base font-black leading-none text-transparent sm:text-2xl">
               Suraj Kumar
