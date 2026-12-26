@@ -76,6 +76,7 @@ function ChatBot() {
   const [learnedCount, setLearnedCount] = useState(() => getLearnedCount());
   const [teachInputs, setTeachInputs] = useState({});
   const [adminBusy, setAdminBusy] = useState(false);
+  const [popupPlacement, setPopupPlacement] = useState({ openDown: false, openLeftAligned: false });
   const [hasAdminToken, setHasAdminToken] = useState(() => {
     try {
       return Boolean(
@@ -179,6 +180,20 @@ function ChatBot() {
       cancelled = true;
     };
   }, [isOpen, ghStats]);
+
+  const updatePopupPlacement = () => {
+    if (!widgetRef.current) return;
+    const rect = widgetRef.current.getBoundingClientRect();
+    const spaceAbove = rect.top;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openDown = spaceAbove < 390 && spaceBelow > spaceAbove;
+    const openLeftAligned = rect.right < 350;
+    setPopupPlacement({ openDown, openLeftAligned });
+  };
+
+  useEffect(() => {
+    if (isOpen) updatePopupPlacement();
+  }, [isOpen]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -944,6 +959,7 @@ function ChatBot() {
         wasDraggedRef.current = true;
       }}
       onDragEnd={() => {
+        updatePopupPlacement();
         setTimeout(() => {
           wasDraggedRef.current = false;
         }, 120);
@@ -953,11 +969,13 @@ function ChatBot() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.94 }}
+            initial={{ opacity: 0, y: popupPlacement.openDown ? -14 : 14, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.95 }}
+            exit={{ opacity: 0, y: popupPlacement.openDown ? -10 : 10, scale: 0.95 }}
             transition={{ duration: 0.28, ease: "easeOut" }}
-            className="absolute bottom-full right-0 mb-3 flex w-[calc(100vw-2.5rem)] max-w-[330px] flex-col overflow-hidden rounded-3xl border border-rose-300/40 bg-white/95 text-slate-900 shadow-[0_20px_55px_rgba(0,0,0,0.22)] backdrop-blur-2xl dark:border-rose-500/25 dark:bg-zinc-950/95 dark:text-white dark:shadow-[0_20px_60px_rgba(127,29,29,0.38)]"
+            className={`absolute flex max-h-[75vh] w-[calc(100vw-2.5rem)] max-w-[330px] flex-col overflow-hidden rounded-3xl border border-rose-300/40 bg-white/95 text-slate-900 shadow-[0_20px_55px_rgba(0,0,0,0.22)] backdrop-blur-2xl dark:border-rose-500/25 dark:bg-zinc-950/95 dark:text-white dark:shadow-[0_20px_60px_rgba(127,29,29,0.38)] ${
+              popupPlacement.openDown ? "top-full mt-3" : "bottom-full mb-3"
+            } ${popupPlacement.openLeftAligned ? "left-0" : "right-0"}`}
           >
               {/* Compact Header */}
               <div className="flex items-center justify-between border-b border-rose-200/60 bg-gradient-to-r from-rose-50 via-white to-rose-50/70 px-3.5 py-2.5 dark:border-rose-900/40 dark:from-rose-950/70 dark:via-zinc-950 dark:to-black">
